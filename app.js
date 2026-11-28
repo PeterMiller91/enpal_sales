@@ -434,7 +434,9 @@
         changed.add(sc.id);
         continue;
       }
-      let doc = sc.doc;
+      // fill in missing parts (e.g. a customer created on an older version or by another tool)
+      const base = newCheck();
+      let doc = { ...base, ...sc.doc, customer: { ...base.customer, ...(sc.doc && sc.doc.customer) }, steps: { ...base.steps, ...(sc.doc && sc.doc.steps) } };
       for (const op of pending) doc = applyOp(doc, op);
       const merged = { ...doc, id: sc.id, folder: sc.folder, rev: sc.rev, createdAt: sc.createdAt, updatedAt: sc.updatedAt, ui: local && local.ui };
       if (local && JSON.stringify(docOf(local)) === JSON.stringify(docOf(merged)) && local.folder === merged.folder) {
@@ -991,6 +993,7 @@
       const c = await apiFetch('config');
       serverConfig = c;
       auth.user = c.user || null;
+      try { auth.user ? localStorage.setItem('authUser', auth.user) : localStorage.removeItem('authUser'); } catch (_) { /* ignore */ }
       if (c.user && c.storageOk === false) toast(c.storageError || 'Server: Datenordner nicht beschreibbar', 12000);
     } catch (e) {
       if (e.status >= 500) toast(e.message, 6000);
@@ -1367,52 +1370,64 @@ Viele Grüße
 ${sig || (c.customer.advisor || '')}`.trim();
   }
 
+  const linkListCache = new Map(); // check id -> last known links (shown instantly next time)
+
+  /** Make sure the customer exists on the server (needed for a link); sends only data, not photos. */
+  async function ensureOnServer(c) {
+    if (c.folder) return;
+    if (!c.started) setValue('started', true);
+    await save({ immediate: true });
+    let reason = '';
+    for (let i = 0; i < 4 && !c.folder; i++) {
+      try {
+        const changed = await pushPull();
+        if (changed.size) onRemoteChange(changed);
+      } catch (e) {
+        reason = e.message;
+        if (e.status === 401) throw new Error('Bitte neu anmelden.');
+      }
+      if (!c.folder) await new Promise((r) => setTimeout(r, 600));
+    }
+    if (!c.folder) throw new Error(`Kunde konnte nicht gespeichert werden${reason ? ': ' + reason : ' – bitte Internetverbindung prüfen'}.`);
+    scheduleSync(500); // photos continue in the background
+  }
+
   async function customerLinkSheet() {
     if (!navigator.onLine || !auth.user) return toast('Dafür braucht es Internet und eine Anmeldung.');
     if (!check.customer.name.trim()) return toast('Bitte zuerst den Kundennamen eintragen.');
-    // the link needs the customer on the server: start the check and sync first
-    if (!check.folder) {
-      if (!check.started) setValue('started', true);
-      await save({ immediate: true });
-      toast('Kunde wird gespeichert …', 3000);
-      // send just the data (not the photos) – works even while uploads are running
-      let reason = '';
-      for (let i = 0; i < 4 && !check.folder; i++) {
-        try {
-          const changed = await pushPull();
-          if (changed.size) onRemoteChange(changed);
-        } catch (e) {
-          reason = e.message;
-          if (e.status === 401) return toast('Bitte neu anmelden.', 5000);
-        }
-        if (!check.folder) await new Promise((r) => setTimeout(r, 800));
-      }
-      if (!check.folder) {
-        return toast(`Kunde konnte nicht gespeichert werden${reason ? ': ' + reason : ' – bitte Internetverbindung prüfen'}.`, 7000);
-      }
-      scheduleSync(500); // photos continue in the background
-    }
     const c = check;
+    // everything starts at once: dialog opens now, saving and loading run in parallel
+    const ready = ensureOnServer(c);
+    let readyState = c.folder ? 'ok' : 'saving';
+    ready.then(() => { readyState = 'ok'; if (d.isConnected && view === 'list') drawList(); })
+      .catch((e) => { readyState = e.message; if (d.isConnected && view === 'list') drawList(); });
+    let list = linkListCache.get(c.id) || null;
+    const loadList = () => apiFetch(`checks/${c.id}/customer-links`).then((l) => { list = l; linkListCache.set(c.id, l); if (d.isConnected && view === 'list') drawList(); }).catch(() => {});
+    loadList();
+    let view = 'list';
     const linkUrl = (token) => new URL(`fotos/?t=${token}`, location.href).href;
     const d = document.createElement('dialog');
     d.className = 'sheet';
     document.body.appendChild(d);
     const fmt = (iso) => (iso ? new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
-    const drawList = async () => {
-      let list = [];
-      try { list = await apiFetch(`checks/${c.id}/customer-links`); } catch (e) { toast(e.message); }
+    const drawList = () => {
+      view = 'list';
+      const days = (d.querySelector('#clDays') || {}).value || '14';
       const st = (l) => (l.revokedAt ? 'gesperrt' : !l.active ? 'abgelaufen' : l.expiresAt ? `gültig bis ${new Date(l.expiresAt).toLocaleDateString('de-DE')}` : 'unbegrenzt gültig');
+      const createLabel = readyState === 'ok' ? 'Neuen Link erstellen' : readyState === 'saving' ? 'Kunde wird gespeichert …' : 'Erneut versuchen';
       d.innerHTML = `<form method="dialog" style="display:flex;flex-direction:column;gap:12px"><h2>Fotos von ${esc(c.customer.name)} anfordern</h2>
         <p class="sub" style="margin:0">Der Kunde öffnet den Link ohne Login und wird Schritt für Schritt durch die Fotos geführt.</p>
-        <div class="field"><label for="clDays">Link gültig für</label><select id="clDays"><option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option><option value="60">60 Tage</option></select></div>
-        <button type="button" class="btn primary" data-cl="create">Neuen Link erstellen</button>
-        ${list.length ? `<div class="sub" style="font-weight:600">Bisherige Links</div>${list.map((l) => `<div class="card" style="padding:10px;gap:6px">
+        <div class="field"><label for="clDays">Link gültig für</label><select id="clDays">${[7, 14, 30, 60].map((n) => `<option value="${n}" ${String(n) === days ? 'selected' : ''}>${n} Tage</option>`).join('')}</select></div>
+        <button type="button" class="btn primary" data-cl="create" ${readyState === 'saving' ? 'disabled' : ''}>${createLabel}</button>
+        ${readyState !== 'ok' && readyState !== 'saving' ? `<div class="hint warn">${esc(readyState)}</div>` : ''}
+        ${list === null ? '<p class="sub" style="margin:0">Bisherige Links werden geladen …</p>' : list.length ? `<div class="sub" style="font-weight:600">Bisherige Links</div>${list.map((l) => `<div class="card" style="padding:10px;gap:6px">
           <div class="row"><b>${esc(st(l))}</b>${l.completedAt ? '<span class="pill ok">Kunde fertig</span>' : ''}</div>
           <div class="sub" style="margin:0">erstellt ${esc(fmt(l.createdAt))} · ${l.accessCount}× geöffnet${l.lastAccessAt ? ', zuletzt ' + esc(fmt(l.lastAccessAt)) : ''} · <b>${l.uploadCount} ${l.uploadCount === 1 ? 'Datei' : 'Dateien'}</b> hochgeladen${l.lastUploadAt ? ', zuletzt ' + esc(fmt(l.lastUploadAt)) : ''}</div>
           ${l.active ? `<div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn small" data-cl="msg" data-token="${l.token}" data-exp="${l.expiresAt || ''}">Nachricht senden</button><button type="button" class="btn small danger" data-cl="revoke" data-id="${l.id}">Sperren</button></div>` : ''}</div>`).join('')}` : ''}
         <button class="btn" value="close">Schließen</button></form>`;
     };
     const drawMessage = (token, expiresAt) => {
+      view = 'message';
       const link = linkUrl(token);
       const phone = (c.customer.phone || '').replace(/[^\d+]/g, '');
       const intl = phone.startsWith('+') ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone.startsWith('0') ? '49' + phone.slice(1) : phone;
@@ -1445,23 +1460,35 @@ ${sig || (c.customer.advisor || '')}`.trim();
       const text = () => (d.querySelector('#clText') || {}).value || '';
       try {
         if (a === 'create') {
+          if (readyState !== 'ok') {
+            // saving failed before: try again
+            readyState = 'saving'; drawList();
+            try { await ensureOnServer(c); readyState = 'ok'; } catch (err) { readyState = err.message; }
+            drawList();
+            if (readyState !== 'ok') return;
+          }
+          b.disabled = true; b.textContent = 'Link wird erstellt …';
           const l = await apiFetch(`checks/${c.id}/customer-links`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ days: Number(d.querySelector('#clDays').value) }) });
+          list = [l, ...(list || [])]; linkListCache.set(c.id, list);
           drawMessage(l.token, l.expiresAt);
         } else if (a === 'msg') drawMessage(b.dataset.token, b.dataset.exp || null);
-        else if (a === 'back') await drawList();
+        else if (a === 'back') { drawList(); loadList(); }
         else if (a === 'revoke') {
           if (!confirm('Link sperren? Der Kunde kann dann nichts mehr hochladen.')) return;
           await apiFetch(`customer-links/${b.dataset.id}/revoke`, { method: 'POST' });
-          toast('Link gesperrt'); await drawList();
+          toast('Link gesperrt'); await loadList();
         } else if (a === 'wa') window.open(`https://wa.me/${d.dataset.phone || ''}?text=${encodeURIComponent(text())}`, '_blank');
         else if (a === 'sms') location.href = `sms:${d.dataset.phone ? '+' + d.dataset.phone : ''}?&body=${encodeURIComponent(text())}`;
         else if (a === 'mail') location.href = `mailto:${encodeURIComponent(d.dataset.email || '')}?subject=${encodeURIComponent('Fotos für Ihre Wärmepumpe')}&body=${encodeURIComponent(text())}`;
         else if (a === 'copy') { await navigator.clipboard.writeText(text()); toast('Nachricht kopiert'); }
         else if (a === 'share') await navigator.share({ text: text() });
-      } catch (err) { if (err.name !== 'AbortError') toast(err.message, 5000); }
+      } catch (err) {
+        if (err.name !== 'AbortError') toast(err.message, 5000);
+        if (view === 'list') drawList(); // re-enable the button
+      }
     });
     d.addEventListener('close', () => d.remove());
-    await drawList();
+    drawList();
     d.showModal();
   }
 
@@ -1831,11 +1858,28 @@ ${sig || (c.customer.advisor || '')}`.trim();
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
-  Promise.all([loadConfig(), migrateLocal().catch(() => {})])
-    .then(() => DB.allOps())
-    .then((ops) => {
-      pendingOps = ops.length;
-      render();
-      scheduleSync(500);
+  // Show the app straight from the device (last known login), check the login on the server in parallel.
+  let knownUser = null;
+  try { knownUser = localStorage.getItem('authUser'); } catch (_) { knownUser = null; }
+  const ready = migrateLocal().catch(() => {}).then(() => DB.allOps()).then((ops) => (pendingOps = ops.length));
+  if (knownUser) {
+    auth.user = knownUser;
+    auth.checked = true;
+    ready.then(() => { render(); scheduleSync(300); });
+    loadConfig().then(() => { if (!auth.user) render(); else if ((location.hash || '#/') === '#/') renderSync(); });
+  } else {
+    Promise.all([loadConfig(), ready]).then(() => { render(); scheduleSync(300); });
+  }
+
+  // A new app version was loaded in the background: use it as soon as nothing is in progress.
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (!ev.data || ev.data.type !== 'updated' || !/\/(index\.html|app\.js|styles\.css|db\.js)?$/.test(ev.data.url)) return;
+      const reloadWhenIdle = () => {
+        if ((location.hash || '#/') === '#/' && !document.querySelector('dialog[open]') && !syncing) location.reload();
+        else setTimeout(reloadWhenIdle, 5000);
+      };
+      if (!reloadWhenIdle.started) { reloadWhenIdle.started = true; toast('Neue Version wird geladen …', 2500); setTimeout(reloadWhenIdle, 1500); }
     });
+  }
 })();

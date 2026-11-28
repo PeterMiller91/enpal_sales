@@ -81,14 +81,7 @@ function customer_state(Db $db, string $checkId): array
 $op = fn(array $o) => $o + ['opId' => bin2hex(random_bytes(12)), 'checkId' => $checkId];
 
 try {
-    if ($route === 'data') {
-        $c = $ctx['check']['doc']['customer'] ?? [];
-        json_out([
-            'customer' => ['name' => $c['name'] ?? '', 'address' => $c['address'] ?? ''],
-            'expiresAt' => $link['expiresAt'], 'completedAt' => $link['completedAt'],
-            'state' => customer_state($db, $checkId), 'mine' => $db->customerUploads($link['id']),
-        ]);
-    }
+    if ($route === 'data') json_out(page_data($db, $ctx, $link, $checkId));
 
     if (($parts[0] ?? '') === 'thumb' && isset($parts[1]) && preg_match(ID_RE, $parts[1])) {
         $m = $db->media($parts[1]);
@@ -97,7 +90,8 @@ try {
         if (!$t) throw new HttpError(404, 'Keine Vorschau');
         while (ob_get_level()) ob_end_clean();
         header('Content-Type: image/jpeg');
-        header('Cache-Control: private, max-age=86400');
+        header('Content-Length: ' . filesize($t));
+        header('Cache-Control: private, max-age=2592000, immutable'); // a media id never changes its picture
         readfile($t);
         exit;
     }
@@ -220,6 +214,16 @@ try {
     json_out(['error' => $e->getMessage()], $e->status);
 }
 
+function page_data(Db $db, array $ctx, array $link, string $checkId): array
+{
+    $c = $ctx['check']['doc']['customer'] ?? [];
+    return [
+        'customer' => ['name' => $c['name'] ?? '', 'address' => $c['address'] ?? ''],
+        'expiresAt' => $link['expiresAt'], 'completedAt' => $link['completedAt'],
+        'state' => customer_state($db, $checkId), 'mine' => $db->customerUploads($link['id']),
+    ];
+}
+
 /** Op path of the slot holding $mid (list items addressed by id). */
 function find_media(array $doc, string $mid): ?array
 {
@@ -239,4 +243,6 @@ function find_media(array $doc, string $mid): ?array
 // ---------------------------------------------------------------- page
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-store');
-readfile(__DIR__ . '/app.html');
+// the page carries its data, so the customer sees everything without a second request
+$json = json_encode(page_data($db, $ctx, $link, $checkId), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP);
+echo str_replace('<script>', "<script>window.__DATA__ = $json;</script>\n<script>", file_get_contents(__DIR__ . '/app.html'));

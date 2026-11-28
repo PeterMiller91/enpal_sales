@@ -172,7 +172,15 @@ if (($parts[2] ?? '') === 'files' && isset($parts[3])) {
         if (!$row || !$m || $m['check_id'] !== $id || !$m['path'] || $row['folder'] === null) throw new HttpError(404, 'Nicht gefunden');
         if (!empty($_GET['thumb'])) {
             $thumb = $store->thumbnail($id, $fileId, $store->path($row['folder'], $m['poster'] ?: $m['path']));
-            if ($thumb) send_file($thumb, 'image/jpeg', 'vorschau.jpg');
+            if ($thumb) {
+                // a media id never changes its picture: let the browser keep the preview
+                while (ob_get_level()) ob_end_clean();
+                header('Content-Type: image/jpeg');
+                header('Content-Length: ' . filesize($thumb));
+                header('Cache-Control: private, max-age=2592000, immutable');
+                readfile($thumb);
+                exit;
+            }
             throw new HttpError(404, 'Keine Vorschau');
         }
         $rel = !empty($_GET['poster']) && $m['poster'] ? $m['poster'] : $m['path'];

@@ -147,37 +147,36 @@ footer.nav .btn { flex: 1; } footer.nav .btn.primary { flex: 2; }
     } while (off < blob.size);
   }
 
-  let busy = false;
-  async function runUploads() {
-    if (busy) return;
-    busy = true;
+  // two uploads at a time: noticeably faster on mobile connections, still gentle on the server
+  const PARALLEL = 2;
+  let active = 0;
+  function runUploads() {
+    while (active < PARALLEL) {
+      const u = pending.find((x) => !x.error && !x.done && !x.started);
+      if (!u) break;
+      u.started = true;
+      active++;
+      uploadOne(u).finally(() => { active--; render(); runUploads(); });
+    }
+  }
+  async function uploadOne(u) {
     try {
-      for (;;) {
-        const u = pending.find((x) => !x.error && !x.done);
-        if (!u) break;
-        try {
-          let blob = u.file, name = u.file.name || 'datei', mime = u.file.type || 'application/octet-stream', posterBlob = null;
-          if (mime.startsWith('image/') && !/heic|heif/i.test(mime)) { try { blob = await resize(u.file); name = name.replace(/\.[^.]+$/, '') + '.jpg'; mime = 'image/jpeg'; } catch (_) { /* original */ } }
-          if (mime.startsWith('video/')) posterBlob = await poster(u.file);
-          const total = blob.size + (posterBlob ? posterBlob.size : 0);
-          let base = 0;
-          const prog = (n) => { u.progress = Math.min(99, Math.round(((base + n) / (total || 1)) * 100)); paintProgress(u); };
-          if (posterBlob) { await sendBlob(u.id, 'poster', posterBlob, prog); base = posterBlob.size; }
-          await sendBlob(u.id, 'file', blob, prog);
-          const res = await post('complete', { fid: u.id, slot: u.slot, name, mime, size: blob.size, meta: { takenAt: new Date(u.file.lastModified || Date.now()).toISOString() } });
-          data.state = res.state; data.mine = res.mine;
-          u.done = true;
-          if (u.slot.type === 'hk') localItems.hk = localItems.hk.filter((x) => x.id !== u.slot.itemId);
-          if (u.slot.type === 'engstelle') localItems.eng = localItems.eng.filter((x) => x.id !== u.slot.itemId);
-        } catch (e) {
-          u.error = e.status === 413 ? 'Datei zu groß' : e.message || 'Fehler';
-        }
-        const i = pending.indexOf(u); if (u.done && i >= 0) { if (u.preview) URL.revokeObjectURL(u.preview); pending.splice(i, 1); }
-        render();
-      }
-    } finally {
-      busy = false;
-      render();
+      let blob = u.file, name = u.file.name || 'datei', mime = u.file.type || 'application/octet-stream', posterBlob = null;
+      if (mime.startsWith('image/') && !/heic|heif/i.test(mime)) { try { blob = await resize(u.file); name = name.replace(/\.[^.]+$/, '') + '.jpg'; mime = 'image/jpeg'; } catch (_) { /* original */ } }
+      if (mime.startsWith('video/')) posterBlob = await poster(u.file);
+      const total = blob.size + (posterBlob ? posterBlob.size : 0);
+      let base = 0;
+      const prog = (n) => { u.progress = Math.min(99, Math.round(((base + n) / (total || 1)) * 100)); paintProgress(u); };
+      if (posterBlob) { await sendBlob(u.id, 'poster', posterBlob, prog); base = posterBlob.size; }
+      await sendBlob(u.id, 'file', blob, prog);
+      const res = await post('complete', { fid: u.id, slot: u.slot, name, mime, size: blob.size, meta: { takenAt: new Date(u.file.lastModified || Date.now()).toISOString() } });
+      data.state = res.state; data.mine = res.mine;
+      u.done = true;
+      if (u.slot.type === 'hk') localItems.hk = localItems.hk.filter((x) => x.id !== u.slot.itemId);
+      if (u.slot.type === 'engstelle') localItems.eng = localItems.eng.filter((x) => x.id !== u.slot.itemId);
+      const i = pending.indexOf(u); if (i >= 0) { if (u.preview) URL.revokeObjectURL(u.preview); pending.splice(i, 1); }
+    } catch (e) {
+      u.error = e.status === 413 ? 'Datei zu groß' : e.message || 'Fehler';
     }
   }
   window.addEventListener('beforeunload', (e) => { if (pending.some((u) => !u.error)) { e.preventDefault(); e.returnValue = ''; } });
@@ -358,7 +357,7 @@ footer.nav .btn { flex: 1; } footer.nav .btn.primary { flex: 2; }
       return;
     }
     const rt = e.target.closest('[data-retry]');
-    if (rt) { const u = pending.find((x) => x.id === rt.dataset.retry); if (u) { delete u.error; u.progress = 0; render(); runUploads(); } return; }
+    if (rt) { const u = pending.find((x) => x.id === rt.dataset.retry); if (u) { delete u.error; u.started = false; u.progress = 0; render(); runUploads(); } return; }
     const a = e.target.closest('[data-act]');
     if (a && a.dataset.act === 'add-hk') {
       // name the current one first if it already exists on the server
@@ -386,7 +385,7 @@ footer.nav .btn { flex: 1; } footer.nav .btn.primary { flex: 2; }
       if (srv) post('item', { kind: 'eng', itemId: id, label: srv.label, widthCm: srv.widthCm }).catch(() => {});
     }
   });
-  api('data').then((d) => { data = d; render(); }).catch((e) => { $app.innerHTML = `<main><div class="card">${esc(e.message)}</div></main>`; });
+  (window.__DATA__ ? Promise.resolve(window.__DATA__) : api('data')).then((d) => { data = d; render(); }).catch((e) => { $app.innerHTML = `<main><div class="card">${esc(e.message)}</div></main>`; });
 })();
 </script>
 </body>

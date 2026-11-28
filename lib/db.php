@@ -37,7 +37,10 @@ final class Db
         $file = "$dir/baubarkeit.sqlite";
         $fresh = !is_file($file);
         $this->pdo = new PDO('sqlite:' . $file, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-        $this->pdo->exec('PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+        $this->pdo->exec('PRAGMA busy_timeout = 10000; PRAGMA synchronous = NORMAL;');
+        // Schema setup only when the stored schema version is older (not on every request).
+        if ((int)$this->pdo->query('PRAGMA user_version')->fetchColumn() >= self::SCHEMA) return;
+        $this->pdo->exec('PRAGMA journal_mode = WAL;'); // persistent in the database file
         $this->pdo->exec(<<<SQL
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS checks (
@@ -70,7 +73,11 @@ final class Db
         SQL);
         @chmod($file, 0660);
         if ($fresh) $this->migrateFromJson();
+        $this->pdo->exec('PRAGMA user_version = ' . self::SCHEMA);
     }
+
+    /** Raise when tables or indexes change, so the setup above runs once more. */
+    private const SCHEMA = 2;
 
     // ---------------------------------------------------------------- basics
 

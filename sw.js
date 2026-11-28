@@ -1,5 +1,10 @@
-/* Service worker: keeps the app shell available offline. API calls always go to the network. */
-const CACHE = 'bbc-shell-v13';
+/*
+ * Service worker: pages and files come from the cache at once (no waiting for the network),
+ * and are refreshed in the background. If a file changed on the server, open pages are told,
+ * so the new version is used from the next load on. API calls, share pages and customer
+ * upload links always go to the network.
+ */
+const CACHE = 'bbc-shell-v14';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
@@ -15,19 +20,40 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+const version = (res) => (res && (res.headers.get('etag') || res.headers.get('last-modified'))) || '';
+
+async function notify(url) {
+  const clients = await self.clients.matchAll({ type: 'window' });
+  clients.forEach((c) => c.postMessage({ type: 'updated', url }));
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('api.php') || url.pathname.endsWith('share.php') || url.pathname.includes('/fotos/')) return;
-  // Network first, so updates arrive immediately; cache as fallback when offline.
+  if (
+    e.request.method !== 'GET' ||
+    url.origin !== location.origin ||
+    url.pathname.endsWith('.php') ||
+    url.pathname.includes('/fotos/') ||
+    url.search.includes('p=')
+  ) return;
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
+    caches.open(CACHE).then(async (cache) => {
+      const cached = await cache.match(e.request, { ignoreSearch: e.request.mode === 'navigate' });
+      const network = fetch(e.request)
+        .then(async (res) => {
+          if (res.ok && res.type === 'basic') {
+            if (cached && version(cached) && version(res) !== version(cached)) notify(url.pathname);
+            await cache.put(e.request, res.clone());
+          }
+          return res;
+        })
+        .catch(() => null);
+      if (cached) {
+        e.waitUntil(network); // refresh in the background
+        return cached;
+      }
+      const res = await network;
+      return res || (await cache.match('index.html')) || Response.error();
+    })
   );
 });
