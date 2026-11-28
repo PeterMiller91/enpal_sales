@@ -58,6 +58,15 @@ final class Db
                 type TEXT NOT NULL, payload TEXT NOT NULL, created_at TEXT NOT NULL
             );
             INSERT OR IGNORE INTO meta (key, value) VALUES ('rev', '0');
+            -- upload links for end customers (photos go straight into their check)
+            CREATE TABLE IF NOT EXISTS customer_links (
+                id TEXT PRIMARY KEY, check_id TEXT NOT NULL, token TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+                created_by TEXT, created_at TEXT NOT NULL, expires_at TEXT, revoked_at TEXT,
+                access_count INTEGER NOT NULL DEFAULT 0, last_access_at TEXT,
+                upload_count INTEGER NOT NULL DEFAULT 0, last_upload_at TEXT, completed_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS customer_links_check ON customer_links(check_id);
+            CREATE TABLE IF NOT EXISTS customer_uploads (link_id TEXT NOT NULL, media_id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (link_id, media_id));
         SQL);
         @chmod($file, 0660);
         if ($fresh) $this->migrateFromJson();
@@ -478,6 +487,92 @@ final class Db
             $out[] = ['id' => $row['id'], 'folder' => $row['folder'], 'customer' => $doc['customer'] ?? [], 'archived' => !empty($doc['archived']), 'updatedAt' => $row['updated_at'], 'deletedAt' => $row['deleted_at']];
         }
         return $out;
+    }
+
+    // ---------------------------------------------------------------- upload links for end customers
+
+    public function createCustomerLink(string $checkId, ?int $days, string $user): array
+    {
+        $row = $this->getCheck($checkId);
+        if (!$row || $row['folder'] === null) throw new HttpError(409, 'Kunde ist noch nicht auf dem Server – bitte „Check starten“ und kurz warten, bis gespeichert ist.');
+        if ($row['deleted_at']) throw new HttpError(409, 'Kunde wurde gelöscht');
+        $token = bin2hex(random_bytes(16));
+        $id = bin2hex(random_bytes(12));
+        $exp = $days ? gmdate('Y-m-d\TH:i:s\Z', time() + $days * 86400) : null;
+        $this->pdo->prepare('INSERT INTO customer_links (id, check_id, token, token_hash, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?)')
+            ->execute([$id, $checkId, $token, hash('sha256', $token), $user, gmdate('Y-m-d\TH:i:s\Z'), $exp]);
+        return $this->customerLink($id);
+    }
+
+    private function customerLinkOut(array $r): array
+    {
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        return [
+            'id' => $r['id'], 'token' => $r['token'], 'createdBy' => $r['created_by'], 'createdAt' => $r['created_at'],
+            'expiresAt' => $r['expires_at'], 'revokedAt' => $r['revoked_at'], 'accessCount' => (int)$r['access_count'],
+            'lastAccessAt' => $r['last_access_at'], 'uploadCount' => (int)$r['upload_count'], 'lastUploadAt' => $r['last_upload_at'],
+            'completedAt' => $r['completed_at'],
+            'active' => $r['revoked_at'] === null && ($r['expires_at'] === null || $r['expires_at'] > $now),
+        ];
+    }
+
+    public function customerLink(string $id): array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM customer_links WHERE id = ?');
+        $st->execute([$id]);
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$r) throw new HttpError(404, 'Link nicht gefunden');
+        return $this->customerLinkOut($r);
+    }
+
+    public function customerLinks(string $checkId): array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM customer_links WHERE check_id = ? ORDER BY created_at DESC');
+        $st->execute([$checkId]);
+        return array_map([$this, 'customerLinkOut'], $st->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    public function revokeCustomerLink(string $id): array
+    {
+        $this->pdo->prepare('UPDATE customer_links SET revoked_at = COALESCE(revoked_at, ?) WHERE id = ?')->execute([gmdate('Y-m-d\TH:i:s\Z'), $id]);
+        return $this->customerLink($id);
+    }
+
+    /** Link + check for a token; throws for unknown, revoked or expired links. */
+    public function customerLinkForToken(string $token, bool $count): array
+    {
+        if (!preg_match('/^[a-f0-9]{32}$/', $token)) throw new HttpError(404, 'Link ungültig');
+        $st = $this->pdo->prepare('SELECT * FROM customer_links WHERE token_hash = ?');
+        $st->execute([hash('sha256', $token)]);
+        $r = $st->fetch(PDO::FETCH_ASSOC);
+        if (!$r) throw new HttpError(404, 'Link ungültig');
+        if ($r['revoked_at'] !== null) throw new HttpError(410, 'Dieser Link wurde deaktiviert.');
+        if ($r['expires_at'] !== null && $r['expires_at'] < gmdate('Y-m-d\TH:i:s\Z')) throw new HttpError(410, 'Dieser Link ist abgelaufen.');
+        $row = $this->getCheck($r['check_id']);
+        if (!$row || $row['folder'] === null || $row['deleted_at']) throw new HttpError(410, 'Dieser Link ist nicht mehr gültig.');
+        if ($count) $this->pdo->prepare('UPDATE customer_links SET access_count = access_count + 1, last_access_at = ? WHERE id = ?')->execute([gmdate('Y-m-d\TH:i:s\Z'), $r['id']]);
+        return ['link' => $this->customerLinkOut($r), 'check' => $row];
+    }
+
+    public function noteCustomerUpload(string $linkId, string $mediaId): void
+    {
+        $now = gmdate('Y-m-d\TH:i:s\Z');
+        $st = $this->pdo->prepare('INSERT OR IGNORE INTO customer_uploads (link_id, media_id, created_at) VALUES (?,?,?)');
+        $st->execute([$linkId, $mediaId, $now]);
+        if ($st->rowCount()) $this->pdo->prepare('UPDATE customer_links SET upload_count = upload_count + 1, last_upload_at = ? WHERE id = ?')->execute([$now, $linkId]);
+    }
+
+    /** @return string[] media ids uploaded through this link */
+    public function customerUploads(string $linkId): array
+    {
+        $st = $this->pdo->prepare('SELECT media_id FROM customer_uploads WHERE link_id = ?');
+        $st->execute([$linkId]);
+        return $st->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function completeCustomerLink(string $linkId): void
+    {
+        $this->pdo->prepare('UPDATE customer_links SET completed_at = ? WHERE id = ?')->execute([gmdate('Y-m-d\TH:i:s\Z'), $linkId]);
     }
 
     // ---------------------------------------------------------------- one-time import of the former check.json files

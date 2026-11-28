@@ -84,6 +84,19 @@ Sonst greift die Sperre per `.htaccess` für Fotos nicht.
 Einen anderen Ort stellt man in `config.php` mit `data_dir` ein. Liegt er außerhalb des für PHP erlaubten Bereichs,
 nimmt die App automatisch `daten/kunden`. Ist der Ordner nicht nutzbar, zeigt die App nach dem Login den genauen Grund an.
 
+## Fotos vom Kunden (`/fotos/?t=…`)
+
+Der Kunde lädt die Fotos für den Baubarkeits-Check selbst hoch – ohne Login, Schritt für Schritt mit Anleitung.
+
+- **Berater:** Kundendaten → „Fotos vom Kunden anfordern“ → Link erstellen (7/14/30/60 Tage). Fertige Nachricht
+  mit Anleitung (Unterschrift einstellbar) per WhatsApp (Nummer aus den Kundendaten), SMS, E-Mail oder Kopieren.
+  Übersicht: geöffnet, Anzahl hochgeladener Dateien, „Kunde fertig“; Link sperren.
+- **Kunde:** Begrüßung mit Dauer und Material, dann 6 Schritte (Heizkörper mit Raum und 2 Fotos, Zählerschrank,
+  Heizraum-Video, Weg + Engstellen mit Breite, Hausseiten, Unterlagen als Foto oder PDF), Fortschritt pro Datei,
+  eigene Uploads wieder entfernbar, jederzeit unterbrechen und weitermachen.
+- Die Dateien landen direkt im Check des Kunden (gleiche Schritte, Kundenordner, Dateinamen mit `Kunde_`), die
+  Berater-App zeigt sie nach dem nächsten Abgleich. Links in `customer_links` (SQLite), Uploads per Link in `customer_uploads`.
+
 ## Baustellen-Fotos (`/baustelle`)
 
 Fotos von Baustellen geordnet hochladen, gleiche Anmeldung wie die Bau-App; alle Benutzer sehen alle Baustellen.

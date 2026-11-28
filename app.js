@@ -1080,6 +1080,10 @@
           ${field('customer.advisor', 'Berater')}
           <div class="hint info">${icon('folder')}<span>Server-Ordner: <strong data-folder>${folderHint}</strong></span></div>
         </section>
+        <section class="card"><h2>Fotos vom Kunden anfordern</h2>
+          <p class="sub">Der Kunde bekommt einen Link mit Anleitung und lädt die Fotos für die 6 Schritte selbst hoch. Sie landen direkt bei diesem Kunden.</p>
+          <button class="btn" data-action="customer-link">${icon('camera')}Link erstellen / verwalten</button>
+        </section>
         <section class="card"><h2>Ablauf (6 Schritte)</h2>
           <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px">
             ${STEPS.map((s) => `<li>${esc(s.title)} – <span class="sub">${esc(s.sub)}</span></li>`).join('')}
@@ -1327,6 +1331,116 @@
     } catch (e) {
       if (e.name !== 'AbortError' && e.message !== 'abgebrochen') toast(e.message, 5000);
     }
+  }
+
+  // ---------------------------------------------------------------- photo links for end customers
+
+  function inviteText(c, link, expiresAt) {
+    const name = (c.customer.name || '').trim();
+    const greet = name ? `Hallo ${/^(Familie|Herr|Frau)\b/.test(name) ? name : name}` : 'Hallo';
+    let sig = '';
+    try { sig = localStorage.getItem('signature') || ''; } catch (_) { sig = ''; }
+    return `${greet},
+
+für die Planung Ihrer Wärmepumpe benötige ich ein paar Fotos aus Ihrem Haus. Über diesen Link können Sie sie ganz einfach mit dem Handy hochladen – Schritt für Schritt mit Anleitung (ca. 15–20 Minuten):
+
+${link}
+
+Das brauchen Sie:
+• Ihr Handy
+• einen Zollstock
+• falls vorhanden: Bauplan sowie die letzte Gas-/Öl- und Stromrechnung
+
+Fotografiert werden die Heizkörper, der Zählerschrank, der Heizraum (kurzes Video), der Weg zur Haustür, die Hausseiten und die Unterlagen. Sie können jederzeit unterbrechen und später über denselben Link weitermachen.${expiresAt ? ` Der Link ist gültig bis ${new Date(expiresAt).toLocaleDateString('de-DE')}.` : ''}
+
+Bei Fragen melden Sie sich gerne.
+
+Viele Grüße
+${sig || (c.customer.advisor || '')}`.trim();
+  }
+
+  async function customerLinkSheet() {
+    if (!navigator.onLine || !auth.user) return toast('Dafür braucht es Internet und eine Anmeldung.');
+    if (!check.customer.name.trim()) return toast('Bitte zuerst den Kundennamen eintragen.');
+    // the link needs the customer on the server: start the check and sync first
+    if (!check.folder) {
+      if (!check.started) setValue('started', true);
+      await save({ immediate: true });
+      toast('Kunde wird gespeichert …', 2000);
+      await sync();
+      if (!check.folder) return toast('Kunde konnte noch nicht gespeichert werden – bitte gleich nochmal versuchen.', 5000);
+    }
+    const c = check;
+    const linkUrl = (token) => new URL(`fotos/?t=${token}`, location.href).href;
+    const d = document.createElement('dialog');
+    d.className = 'sheet';
+    document.body.appendChild(d);
+    const fmt = (iso) => (iso ? new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+    const drawList = async () => {
+      let list = [];
+      try { list = await apiFetch(`checks/${c.id}/customer-links`); } catch (e) { toast(e.message); }
+      const st = (l) => (l.revokedAt ? 'gesperrt' : !l.active ? 'abgelaufen' : l.expiresAt ? `gültig bis ${new Date(l.expiresAt).toLocaleDateString('de-DE')}` : 'unbegrenzt gültig');
+      d.innerHTML = `<form method="dialog" style="display:flex;flex-direction:column;gap:12px"><h2>Fotos von ${esc(c.customer.name)} anfordern</h2>
+        <p class="sub" style="margin:0">Der Kunde öffnet den Link ohne Login und wird Schritt für Schritt durch die Fotos geführt.</p>
+        <div class="field"><label for="clDays">Link gültig für</label><select id="clDays"><option value="7">7 Tage</option><option value="14" selected>14 Tage</option><option value="30">30 Tage</option><option value="60">60 Tage</option></select></div>
+        <button type="button" class="btn primary" data-cl="create">Neuen Link erstellen</button>
+        ${list.length ? `<div class="sub" style="font-weight:600">Bisherige Links</div>${list.map((l) => `<div class="card" style="padding:10px;gap:6px">
+          <div class="row"><b>${esc(st(l))}</b>${l.completedAt ? '<span class="pill ok">Kunde fertig</span>' : ''}</div>
+          <div class="sub" style="margin:0">erstellt ${esc(fmt(l.createdAt))} · ${l.accessCount}× geöffnet${l.lastAccessAt ? ', zuletzt ' + esc(fmt(l.lastAccessAt)) : ''} · <b>${l.uploadCount} ${l.uploadCount === 1 ? 'Datei' : 'Dateien'}</b> hochgeladen${l.lastUploadAt ? ', zuletzt ' + esc(fmt(l.lastUploadAt)) : ''}</div>
+          ${l.active ? `<div class="row" style="justify-content:flex-start;gap:8px"><button type="button" class="btn small" data-cl="msg" data-token="${l.token}" data-exp="${l.expiresAt || ''}">Nachricht senden</button><button type="button" class="btn small danger" data-cl="revoke" data-id="${l.id}">Sperren</button></div>` : ''}</div>`).join('')}` : ''}
+        <button class="btn" value="close">Schließen</button></form>`;
+    };
+    const drawMessage = (token, expiresAt) => {
+      const link = linkUrl(token);
+      const phone = (c.customer.phone || '').replace(/[^\d+]/g, '');
+      const intl = phone.startsWith('+') ? phone.slice(1) : phone.startsWith('00') ? phone.slice(2) : phone.startsWith('0') ? '49' + phone.slice(1) : phone;
+      let sig = '';
+      try { sig = localStorage.getItem('signature') || ''; } catch (_) { sig = ''; }
+      d.innerHTML = `<form method="dialog" style="display:flex;flex-direction:column;gap:10px"><h2>Nachricht an den Kunden</h2>
+        <p class="sub" style="margin:0">Text bei Bedarf anpassen, dann senden.</p>
+        <div class="field"><label for="clSig">Unterschrift</label><input id="clSig" value="${esc(sig || c.customer.advisor || '')}" placeholder="Ihr Name"></div>
+        <div class="field"><label for="clText">Nachricht</label><textarea id="clText" style="min-height:260px">${esc(inviteText(c, link, expiresAt))}</textarea></div>
+        <div class="grid2">
+          <button type="button" class="btn primary" data-cl="wa">WhatsApp</button>
+          <button type="button" class="btn" data-cl="sms">SMS</button>
+          <button type="button" class="btn" data-cl="mail">E-Mail</button>
+          <button type="button" class="btn" data-cl="copy">Kopieren</button>
+        </div>
+        ${navigator.share ? '<button type="button" class="btn" data-cl="share">Teilen …</button>' : ''}
+        <a class="sub" href="${esc(link)}" target="_blank" rel="noopener">Kundenansicht selbst ansehen</a>
+        <button type="button" class="btn" data-cl="back">Zurück</button></form>`;
+      const sigEl = d.querySelector('#clSig'), textEl = d.querySelector('#clText');
+      sigEl.addEventListener('change', () => {
+        try { localStorage.setItem('signature', sigEl.value.trim()); } catch (_) { /* ignore */ }
+        textEl.value = inviteText(c, link, expiresAt);
+      });
+      d.dataset.phone = intl;
+      d.dataset.email = c.customer.email || '';
+    };
+    d.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-cl]'); if (!b) return;
+      const a = b.dataset.cl;
+      const text = () => (d.querySelector('#clText') || {}).value || '';
+      try {
+        if (a === 'create') {
+          const l = await apiFetch(`checks/${c.id}/customer-links`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ days: Number(d.querySelector('#clDays').value) }) });
+          drawMessage(l.token, l.expiresAt);
+        } else if (a === 'msg') drawMessage(b.dataset.token, b.dataset.exp || null);
+        else if (a === 'back') await drawList();
+        else if (a === 'revoke') {
+          if (!confirm('Link sperren? Der Kunde kann dann nichts mehr hochladen.')) return;
+          await apiFetch(`customer-links/${b.dataset.id}/revoke`, { method: 'POST' });
+          toast('Link gesperrt'); await drawList();
+        } else if (a === 'wa') window.open(`https://wa.me/${d.dataset.phone || ''}?text=${encodeURIComponent(text())}`, '_blank');
+        else if (a === 'sms') location.href = `sms:${d.dataset.phone ? '+' + d.dataset.phone : ''}?&body=${encodeURIComponent(text())}`;
+        else if (a === 'mail') location.href = `mailto:${encodeURIComponent(d.dataset.email || '')}?subject=${encodeURIComponent('Fotos für Ihre Wärmepumpe')}&body=${encodeURIComponent(text())}`;
+        else if (a === 'copy') { await navigator.clipboard.writeText(text()); toast('Nachricht kopiert'); }
+        else if (a === 'share') await navigator.share({ text: text() });
+      } catch (err) { if (err.name !== 'AbortError') toast(err.message, 5000); }
+    });
+    d.addEventListener('close', () => d.remove());
+    await drawList();
+    d.showModal();
   }
 
   // ---------------------------------------------------------------- swipe: archive / delete
@@ -1661,6 +1775,9 @@
       case 'home':
         await save({ immediate: true });
         location.hash = '#/';
+        break;
+      case 'customer-link':
+        customerLinkSheet();
         break;
       case 'skip-login':
         auth.skipped = true;

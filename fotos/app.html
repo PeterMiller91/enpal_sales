@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0A2A5C">
+<title>Fotos für Ihre Wärmepumpe</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+:root { --bg:#F4F6F5; --text:#14201D; --muted:#52605C; --line:#D5DDDA; --accent:#0A2A5C; --accent-soft:#E9EEF7; --yellow:#FFD200; --yellow-hover:#F0C400; --yellow-soft:#FFF6CC; --ok:#15803D; --ok-soft:#DCFCE7; --warn-soft:#FDEBDD; --warn-ink:#8A3A06; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; cursor: pointer; }
+#app { max-width: 640px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+header { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; border-bottom: 3px solid var(--yellow); padding: calc(10px + env(safe-area-inset-top)) 16px 12px; display: flex; flex-direction: column; gap: 6px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
+h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+h2 { margin: 0; font-size: 17px; }
+.steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.steps span { height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); }
+.steps span.on { background: var(--yellow); } .steps span.done { background: #7FA8E8; }
+main { flex: 1; padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.guide { background: var(--yellow-soft); border: 1px solid #F3E08A; border-radius: 14px; padding: 14px 16px; }
+.guide h2 { font-size: 15px; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.guide ol, .guide ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.tip { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none; }
+.btn.primary { background: var(--yellow); border-color: var(--yellow); color: var(--accent); }
+.btn.primary:hover { background: var(--yellow-hover); }
+.btn.blue { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.big { min-height: 58px; font-size: 17px; }
+.btn.small { min-height: 38px; font-size: 14px; padding: 0 12px; }
+.btn.link { border: 0; background: none; color: var(--accent); text-decoration: underline; min-height: 40px; padding: 0 4px; }
+.btn:disabled { opacity: .5; }
+.row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 13px; font-weight: 600; color: var(--muted); }
+input { font: inherit; font-size: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; min-height: 48px; width: 100%; min-width: 0; }
+input:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.slot { border: 2px dashed #B7C2BE; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.slot.filled { border-style: solid; border-color: var(--ok); background: #FAFFFB; }
+.slot .stitle { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.slot .shint { font-size: 13px; color: var(--muted); margin-top: -4px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.th { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--accent-soft) center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--accent); }
+.th .x { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); color: #9F1D1D; font-weight: 700; }
+.th .bar { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.7); overflow: hidden; }
+.th .bar span { display: block; height: 100%; background: var(--yellow); transition: width .2s; }
+.th .err { position: absolute; inset: 0; background: rgba(253,235,221,.95); color: var(--warn-ink); padding: 6px; font-size: 11px; display: flex; align-items: center; text-align: center; }
+.btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.two .btns { grid-template-columns: 1fr; }
+.two .btns .btn { min-height: 44px; font-size: 14px; padding: 0 8px; }
+.ok { color: var(--ok); font-weight: 700; }
+.overview { display: flex; flex-direction: column; }
+.ov { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #EEF1F0; background: none; border-left: 0; border-right: 0; border-top: 0; text-align: left; width: 100%; color: inherit; }
+.ov:last-child { border-bottom: 0; }
+.ov .n { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ov .n.done { background: var(--ok); color: #fff; }
+.ov .grow { flex: 1; } .ov .small { font-size: 13px; color: var(--muted); }
+footer.nav { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+footer.nav .btn { flex: 1; } footer.nav .btn.primary { flex: 2; }
+.status { font-size: 13px; text-align: center; color: var(--muted); }
+#toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); z-index: 20; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+</style>
+</head>
+<body>
+<div id="app"><main><p>Wird geladen …</p></main></div>
+<div id="toast" role="status" hidden></div>
+<script>
+(function () {
+  'use strict';
+  const T = new URLSearchParams(location.search).get('t') || '';
+  const url = (p, q = '') => `?t=${T}&p=${p}${q}`;
+  const $app = document.getElementById('app');
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  function toast(m, ms = 3000) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms); }
+  const ICON = {
+    cam: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+    vid: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+    img: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+    check: '<path d="M20 6L9 17l-5-5"/>',
+  };
+  const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+  const SIDES = [['nord', 'Nord'], ['ost', 'Ost'], ['sued', 'Süd'], ['west', 'West']];
+  const DOCS = [['bauplan', 'Bauplan / Grundriss', 'falls vorhanden'], ['gas_oel', 'Gas- oder Ölrechnung', 'letzte Jahresabrechnung'], ['strom', 'Stromrechnung', 'letzte Jahresabrechnung']];
+  const STEPS = [
+    { key: 'heizkoerper', title: 'Heizkörper', short: 'Jeder Heizkörper: Gesamtansicht und Ventil' },
+    { key: 'zaehler', title: 'Zählerschrank', short: 'Geöffnet, mit etwas Wand drumherum' },
+    { key: 'heizraum', title: 'Heizraum', short: 'Video: einmal langsam im Kreis drehen' },
+    { key: 'weg', title: 'Weg zur Haustür', short: 'Video vom Heizraum bis zur Haustür' },
+    { key: 'seiten', title: 'Hausseiten', short: 'Jede Seite des Hauses von außen' },
+    { key: 'unterlagen', title: 'Unterlagen', short: 'Bauplan, Gas-/Öl- und Stromrechnung' },
+  ];
+
+  let data = null;
+  let step = -1; // -1 = welcome, 0..5 = steps, 6 = done
+  const pending = []; // uploads in progress {id, slotKey, slot, file, name, progress, error, preview}
+  const localItems = { hk: [], eng: [] }; // radiators / narrow spots created here, not on the server yet
+
+  // ---------------------------------------------------------------- server
+  async function api(p, opts = {}, q = '') {
+    const r = await fetch(url(p, q), opts);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || `Fehler ${r.status}`), { status: r.status, data: d });
+    return d;
+  }
+  const post = (p, body) => api(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  // ---------------------------------------------------------------- media
+  async function resize(file, max = 2400, q = 0.85) {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht umgewandelt werden'))), 'image/jpeg', q));
+  }
+  function poster(file) {
+    return new Promise((resolve) => {
+      const u = URL.createObjectURL(file); const v = document.createElement('video'); let done = false;
+      const fin = (b) => { if (done) return; done = true; URL.revokeObjectURL(u); resolve(b || null); };
+      setTimeout(() => fin(null), 10000);
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = u;
+      v.onloadedmetadata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); };
+      v.onseeked = () => { try { const s = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)); const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); c.toBlob(fin, 'image/jpeg', 0.8); } catch (_) { fin(null); } };
+      v.onerror = () => fin(null);
+    });
+  }
+  const CHUNK = 4 * 1024 * 1024;
+  async function sendBlob(fid, part, blob, onBytes) {
+    let off = 0;
+    do {
+      let r;
+      try { r = await api('chunk', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: blob.slice(off, off + CHUNK) }, `&fid=${fid}&part=${part}&offset=${off}`); }
+      catch (e) { if (e.status === 409 && e.data && typeof e.data.size === 'number') { off = e.data.size > blob.size ? 0 : e.data.size; continue; } throw e; }
+      off = r.size; onBytes(off);
+    } while (off < blob.size);
+  }
+
+  let busy = false;
+  async function runUploads() {
+    if (busy) return;
+    busy = true;
+    try {
+      for (;;) {
+        const u = pending.find((x) => !x.error && !x.done);
+        if (!u) break;
+        try {
+          let blob = u.file, name = u.file.name || 'datei', mime = u.file.type || 'application/octet-stream', posterBlob = null;
+          if (mime.startsWith('image/') && !/heic|heif/i.test(mime)) { try { blob = await resize(u.file); name = name.replace(/\.[^.]+$/, '') + '.jpg'; mime = 'image/jpeg'; } catch (_) { /* original */ } }
+          if (mime.startsWith('video/')) posterBlob = await poster(u.file);
+          const total = blob.size + (posterBlob ? posterBlob.size : 0);
+          let base = 0;
+          const prog = (n) => { u.progress = Math.min(99, Math.round(((base + n) / (total || 1)) * 100)); paintProgress(u); };
+          if (posterBlob) { await sendBlob(u.id, 'poster', posterBlob, prog); base = posterBlob.size; }
+          await sendBlob(u.id, 'file', blob, prog);
+          const res = await post('complete', { fid: u.id, slot: u.slot, name, mime, size: blob.size, meta: { takenAt: new Date(u.file.lastModified || Date.now()).toISOString() } });
+          data.state = res.state; data.mine = res.mine;
+          u.done = true;
+          if (u.slot.type === 'hk') localItems.hk = localItems.hk.filter((x) => x.id !== u.slot.itemId);
+          if (u.slot.type === 'engstelle') localItems.eng = localItems.eng.filter((x) => x.id !== u.slot.itemId);
+        } catch (e) {
+          u.error = e.status === 413 ? 'Datei zu groß' : e.message || 'Fehler';
+        }
+        const i = pending.indexOf(u); if (u.done && i >= 0) { if (u.preview) URL.revokeObjectURL(u.preview); pending.splice(i, 1); }
+        render();
+      }
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  window.addEventListener('beforeunload', (e) => { if (pending.some((u) => !u.error)) { e.preventDefault(); e.returnValue = ''; } });
+
+  function pick(slot, kind, source) {
+    const input = document.createElement('input');
+    input.type = 'file'; input.className = 'visually-hidden';
+    input.accept = kind === 'video' ? 'video/*' : kind === 'doc' ? 'image/*,application/pdf' : kind === 'any' ? 'image/*,video/*' : 'image/*';
+    input.multiple = slot.type !== 'hk';
+    if (source === 'camera') input.setAttribute('capture', 'environment');
+    input.onchange = () => {
+      const files = Array.from(input.files || []); input.remove();
+      for (const f of files) pending.push({ id: uid(), slotKey: slotKey(slot), slot: { ...slot }, file: f, progress: 0, preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null });
+      render(); runUploads();
+    };
+    document.body.appendChild(input); input.click();
+  }
+  const slotKey = (s) => [s.type, s.itemId || '', s.which || '', s.side || '', s.kind || ''].join(':');
+  function paintProgress(u) { const el = document.querySelector(`[data-up="${u.id}"] .bar span`); if (el) el.style.width = u.progress + '%'; }
+
+  // ---------------------------------------------------------------- building blocks
+  function thumbs(ids, slotK) {
+    const mine = new Set(data.mine || []);
+    const up = pending.filter((u) => u.slotKey === slotK);
+    return `${ids.map((id) => `<div class="th" style="background-image:url('${url('thumb/' + id)}')">${mine.has(id) ? `<button class="x" data-remove="${id}" aria-label="Entfernen">×</button>` : ''}</div>`).join('')}
+      ${up.map((u) => `<div class="th" data-up="${u.id}" ${u.preview ? `style="background-image:url('${u.preview}')"` : ''}>${u.preview ? '' : (u.file.type.startsWith('video/') ? 'Video' : 'Datei')}
+        ${u.error ? `<div class="err">${esc(u.error)} – <button class="btn link" data-retry="${u.id}">nochmal</button></div>` : `<div class="bar"><span style="width:${u.progress}%"></span></div>`}</div>`).join('')}`;
+  }
+  /** One box to fill: title, hint, uploaded thumbnails, camera/gallery buttons. */
+  function slot(title, hint, s, ids = [], kind = 'photo') {
+    ids = ids || [];
+    const k = slotKey(s);
+    const filled = ids.length > 0;
+    const attrs = `data-slot='${esc(JSON.stringify(s))}' data-kind="${kind}"`;
+    const camText = kind === 'video' ? 'Video aufnehmen' : kind === 'doc' ? 'Fotografieren' : 'Foto aufnehmen';
+    const galText = kind === 'doc' ? 'Datei wählen' : kind === 'video' ? 'Aus Galerie' : 'Aus Galerie';
+    const single = s.type === 'hk' && filled;
+    return `<div class="slot ${filled ? 'filled' : ''}"><div class="stitle">${filled ? `<span class="ok">${icon('check', 18)}</span>` : ''}${esc(title)}</div>
+      ${hint ? `<div class="shint">${esc(hint)}</div>` : ''}
+      ${ids.length || pending.some((u) => u.slotKey === k) ? `<div class="thumbs">${thumbs(ids, k)}</div>` : ''}
+      ${single ? '' : `<div class="btns"><button class="btn ${filled ? '' : 'primary'}" ${attrs} data-src="camera">${icon(kind === 'video' ? 'vid' : 'cam')}${camText}</button><button class="btn" ${attrs} data-src="gallery">${icon(kind === 'doc' ? 'file' : 'img')}${galText}</button></div>`}
+    </div>`;
+  }
+  const guide = (title, items, tip) => `<section class="guide"><h2>${icon('info', 18)}${esc(title)}</h2><ol>${items.map((i) => `<li>${i}</li>`).join('')}</ol>${tip ? `<p class="tip">${tip}</p>` : ''}</section>`;
+  function stepDone(i) {
+    const s = data.state;
+    switch (STEPS[i].key) {
+      case 'heizkoerper': return s.heizkoerper.some((h) => h.gesamt || h.hahnblock);
+      case 'zaehler': return s.zaehler.length > 0;
+      case 'heizraum': return s.heizraum.length > 0;
+      case 'weg': return s.weg.length > 0 || s.engstellen.some((e) => e.photos.length);
+      case 'seiten': return SIDES.some(([k]) => s.seiten[k].length);
+      case 'unterlagen': return DOCS.some(([k]) => s.unterlagen[k].length);
+    }
+    return false;
+  }
+  function shell(title, body, navHtml) {
+    $app.innerHTML = `<header><span class="kicker">Fotos für Ihre Wärmepumpe</span>
+      ${step >= 0 && step < 6 ? `<div class="steps" aria-hidden="true">${STEPS.map((_, i) => `<span class="${i === step ? 'on' : stepDone(i) ? 'done' : ''}"></span>`).join('')}</div><span style="font-size:13px;color:#C9D6EE">Schritt ${step + 1} von 6</span>` : ''}
+      <h1>${esc(title)}</h1></header><main>${body}</main>${navHtml ? `<footer class="nav">${navHtml}</footer>` : ''}`;
+  }
+  const uploadingInfo = () => { const n = pending.filter((u) => !u.error).length; return n ? `<p class="status">${n} ${n === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen – bitte die Seite geöffnet lassen.</p>` : ''; };
+
+  // ---------------------------------------------------------------- pages
+  function viewWelcome() {
+    const name = data.customer.name;
+    shell(name ? `Hallo ${name}!` : 'Hallo!', `
+      <section class="card"><p style="margin:0">Für die Planung Ihrer Wärmepumpe brauchen wir ein paar Fotos aus Ihrem Haus. So können wir vorab prüfen, was beim Einbau zu beachten ist – und Ihr Termin vor Ort geht schneller.</p>
+        <p style="margin:0"><b>Dauer:</b> ca. 15–20 Minuten<br><b>Sie brauchen:</b> Ihr Handy, einen Zollstock, wenn vorhanden Bauplan und die letzten Rechnungen für Gas/Öl und Strom.</p>
+        <p class="tip" style="margin:0">Machen Sie überall das Licht an. Sie können jederzeit unterbrechen und später über denselben Link weitermachen${data.expiresAt ? ` (gültig bis ${new Date(data.expiresAt).toLocaleDateString('de-DE')})` : ''}.</p></section>
+      <section class="card"><h2>So geht's – 6 Schritte</h2><div class="overview">
+        ${STEPS.map((s, i) => `<button class="ov" data-step="${i}"><span class="n ${stepDone(i) ? 'done' : ''}">${stepDone(i) ? icon('check', 16) : i + 1}</span><span class="grow"><b>${esc(s.title)}</b><br><span class="small">${esc(s.short)}</span></span></button>`).join('')}
+      </div></section>
+      <p class="tip" style="text-align:center">Ihre Fotos werden verschlüsselt direkt an Ihren Berater übertragen und nur für die Planung verwendet.</p>`,
+      `<button class="btn primary big" data-step="0">${STEPS.some((_, i) => stepDone(i)) ? 'Weitermachen' : "Los geht's"}</button>`);
+  }
+
+  function viewStep() {
+    const s = data.state;
+    const k = STEPS[step].key;
+    let body = '';
+    if (k === 'heizkoerper') {
+      const items = [...s.heizkoerper, ...localItems.hk.filter((l) => !s.heizkoerper.some((h) => h.id === l.id))];
+      if (!items.length) localItems.hk.push({ id: uid(), room: '' }), items.push(localItems.hk[0]);
+      body = guide('So fotografieren Sie Ihre Heizkörper', [
+        'Gehen Sie durch alle Räume – auch Bad, Flur und Keller.',
+        '<b>Foto 1 – Gesamtansicht:</b> den ganzen Heizkörper von vorne, mit etwas Wand rundherum.',
+        '<b>Foto 2 – Ventil/Anschlüsse:</b> nah an das Thermostat-Ventil und die Rohranschlüsse (meist unten).',
+        'Tragen Sie den Raum ein und tippen Sie dann auf „Heizkörper hinzufügen“ für den nächsten.',
+      ], 'Fußbodenheizung? Dann bitte den Verteilerkasten (meist im Flur) öffnen und fotografieren – als „Heizkörper“ mit Raum „Fußbodenheizung“.')
+        + items.map((h, i) => `<section class="card"><h2>Heizkörper ${i + 1}</h2>
+          <div class="field"><label for="room-${h.id}">Raum</label><input id="room-${h.id}" data-room="${h.id}" value="${esc(h.room)}" placeholder="z. B. Wohnzimmer"></div>
+          <div class="two">${slot('Gesamtansicht', '', { type: 'hk', itemId: h.id, which: 'gesamt' }, h.gesamt ? [h.gesamt] : [])}${slot('Ventil / Anschlüsse', '', { type: 'hk', itemId: h.id, which: 'hahnblock' }, h.hahnblock ? [h.hahnblock] : [])}</div></section>`).join('')
+        + `<button class="btn big" data-act="add-hk">+ Heizkörper hinzufügen</button>`;
+    } else if (k === 'zaehler') {
+      body = guide('So fotografieren Sie den Zählerschrank', [
+        'Öffnen Sie die Tür des Zählerschranks ganz.',
+        'Fotografieren Sie den <b>ganzen Schrank</b>, sodass rundherum etwa <b>20 cm Wand</b> zu sehen sind.',
+        'Gerne zusätzlich ein Foto aus der Nähe von Zählern und Sicherungen.',
+      ], 'Bitte nichts im Schrank anfassen oder abschrauben.')
+        + `<section class="card">${slot('Zählerschrank', '1–3 Fotos', { type: 'zaehler' }, s.zaehler)}</section>`;
+    } else if (k === 'heizraum') {
+      body = guide('So filmen Sie den Heizraum (360°)', [
+        'Licht an und in die Mitte des Raums stellen.',
+        'Video starten und sich <b>langsam einmal im Kreis drehen</b> (ca. 30–60 Sekunden).',
+        'Dabei Heizung, Rohre, Boden und Decke zeigen.',
+      ], 'Kein Heizraum? Dann bitte den Raum filmen, in dem die Heizung hängt (z. B. Küche, Keller).')
+        + `<section class="card">${slot('Video vom Heizraum', 'Ein Video reicht', { type: 'heizraum' }, s.heizraum, 'video')}
+            <button class="btn link" data-slot='${esc(JSON.stringify({ type: 'heizraum' }))}' data-kind="photo" data-src="gallery">Stattdessen Fotos hochladen</button></section>`;
+    } else if (k === 'weg') {
+      const eng = [...s.engstellen, ...localItems.eng.filter((l) => !s.engstellen.some((e) => e.id === l.id))];
+      body = guide('So filmen Sie den Weg zur Haustür', [
+        'Starten Sie im Heizraum und filmen Sie den Weg bis zur <b>Haustür</b> – so, wie man ein Gerät hinein tragen würde.',
+        'Treppen, Türen und Flure langsam zeigen.',
+        '<b>Engstellen</b> (schmale Tür, enge Treppe): zusätzlich mit ausgeklapptem <b>Zollstock</b> fotografieren und die Breite eintragen.',
+      ])
+        + `<section class="card">${slot('Video vom Weg', '', { type: 'weg' }, s.weg, 'video')}</section>`
+        + eng.map((e, i) => `<section class="card"><h2>Engstelle ${i + 1}</h2>
+            <div class="two"><div class="field"><label for="el-${e.id}">Wo?</label><input id="el-${e.id}" data-eng="${e.id}" data-f="label" value="${esc(e.label)}" placeholder="z. B. Kellertür"></div>
+            <div class="field"><label for="ew-${e.id}">Breite (cm)</label><input id="ew-${e.id}" data-eng="${e.id}" data-f="widthCm" inputmode="numeric" value="${esc(e.widthCm)}" placeholder="z. B. 72"></div></div>
+            ${slot('Foto mit Zollstock', '', { type: 'engstelle', itemId: e.id }, e.photos)}</section>`).join('')
+        + `<button class="btn big" data-act="add-eng">+ Engstelle hinzufügen</button>`;
+    } else if (k === 'seiten') {
+      body = guide('So fotografieren Sie die Hausseiten', [
+        'Gehen Sie einmal ums Haus.',
+        'Fotografieren Sie <b>jede Seite mit etwas Abstand</b>, sodass Fenster, Nachbarhäuser und die Grundstücksgrenze zu sehen sind.',
+        'Gerne auch die Stelle, an der Sie sich das Außengerät vorstellen können.',
+      ], 'Die genaue Himmelsrichtung ist nicht wichtig – Hauptsache, jede Seite ist einmal dabei.')
+        + `<section class="card">${SIDES.map(([k2, l]) => slot(`${l}seite`, '', { type: 'seite', side: k2 }, s.seiten[k2])).join('')}</section>`;
+    } else if (k === 'unterlagen') {
+      body = guide('Unterlagen', [
+        'Fotografieren Sie die Unterlagen gut lesbar und gerade von oben – oder laden Sie sie als PDF hoch.',
+        'Bei Rechnungen reicht die Seite mit dem <b>Jahresverbrauch</b>.',
+      ], 'Sie haben etwas nicht zur Hand? Kein Problem – einfach überspringen.')
+        + `<section class="card">${DOCS.map(([k2, l, h]) => slot(l, h, { type: 'doc', kind: k2 }, s.unterlagen[k2], 'doc')).join('')}</section>`;
+    }
+    body += uploadingInfo();
+    shell(STEPS[step].title, body, `<button class="btn" data-step="${step - 1}">Zurück</button><button class="btn primary" data-step="${step + 1}">${step === 5 ? 'Fertig' : 'Weiter'}</button>`);
+  }
+
+  function viewDone() {
+    const missing = STEPS.filter((_, i) => !stepDone(i)).map((s) => s.title);
+    shell('Vielen Dank!', `<section class="card"><p style="margin:0;font-size:17px"><b>Ihre Fotos sind angekommen.</b> Ihr Berater schaut sie sich an und meldet sich bei Ihnen.</p>
+      ${missing.length ? `<p class="tip" style="margin:0">Noch offen: ${esc(missing.join(', '))}. Sie können über denselben Link jederzeit Fotos nachreichen.</p>` : ''}</section>
+      ${uploadingInfo()}
+      <button class="btn big" data-step="-1">Zur Übersicht</button>`);
+  }
+
+  function render() {
+    const y = window.scrollY, keep = step;
+    if (!data) return;
+    if (step < 0) viewWelcome(); else if (step > 5) viewDone(); else viewStep();
+    if (keep === step) window.scrollTo(0, y);
+  }
+
+  // ---------------------------------------------------------------- events
+  $app.addEventListener('click', async (e) => {
+    const sb = e.target.closest('[data-slot]');
+    if (sb) {
+      // a new radiator / narrow spot is created with the name typed so far
+      const sl = JSON.parse(sb.dataset.slot);
+      if (sl.type === 'hk') { const i = document.querySelector(`[data-room="${sl.itemId}"]`); if (i) sl.room = i.value.trim(); }
+      if (sl.type === 'engstelle') { const l = document.querySelector(`[data-eng="${sl.itemId}"][data-f="label"]`), w = document.querySelector(`[data-eng="${sl.itemId}"][data-f="widthCm"]`); if (l) sl.label = l.value.trim(); if (w) sl.widthCm = w.value.trim(); }
+      pick(sl, sb.dataset.kind, sb.dataset.src);
+      return;
+    }
+    const st = e.target.closest('[data-step]');
+    if (st) {
+      const n = Number(st.dataset.step);
+      if (n === 6) post('done', {}).catch(() => {});
+      step = Math.max(-1, Math.min(6, n)); render(); window.scrollTo(0, 0); return;
+    }
+    const rm = e.target.closest('[data-remove]');
+    if (rm) {
+      if (!confirm('Dieses Foto wieder entfernen?')) return;
+      try { const r = await post('remove', { mid: rm.dataset.remove }); data.state = r.state; data.mine = (data.mine || []).filter((x) => x !== rm.dataset.remove); render(); }
+      catch (err) { toast(err.message); }
+      return;
+    }
+    const rt = e.target.closest('[data-retry]');
+    if (rt) { const u = pending.find((x) => x.id === rt.dataset.retry); if (u) { delete u.error; u.progress = 0; render(); runUploads(); } return; }
+    const a = e.target.closest('[data-act]');
+    if (a && a.dataset.act === 'add-hk') {
+      // name the current one first if it already exists on the server
+      localItems.hk.push({ id: uid(), room: '' }); render();
+      const inputs = document.querySelectorAll('[data-room]'); const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.scrollIntoView({ block: 'center' }); }
+    }
+    if (a && a.dataset.act === 'add-eng') { localItems.eng.push({ id: uid(), label: '', widthCm: '', photos: [] }); render(); }
+  });
+  // names are saved when leaving the field (radiator room, narrow spot label/width)
+  $app.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.dataset.room) {
+      const id = t.dataset.room, room = t.value.trim();
+      const loc = localItems.hk.find((x) => x.id === id); if (loc) loc.room = room;
+      pending.filter((u) => u.slot.itemId === id).forEach((u) => (u.slot.room = room));
+      const srv = data.state.heizkoerper.find((h) => h.id === id);
+      if (srv) { srv.room = room; post('item', { kind: 'hk', itemId: id, room }).catch(() => {}); }
+    }
+    if (t.dataset.eng) {
+      const id = t.dataset.eng;
+      const loc = localItems.eng.find((x) => x.id === id) || data.state.engstellen.find((x) => x.id === id);
+      if (loc) loc[t.dataset.f] = t.value.trim();
+      pending.filter((u) => u.slot.itemId === id).forEach((u) => (u.slot[t.dataset.f] = t.value.trim()));
+      const srv = data.state.engstellen.find((x) => x.id === id);
+      if (srv) post('item', { kind: 'eng', itemId: id, label: srv.label, widthCm: srv.widthCm }).catch(() => {});
+    }
+  });
+  api('data').then((d) => { data = d; render(); }).catch((e) => { $app.innerHTML = `<main><div class="card">${esc(e.message)}</div></main>`; });
+})();
+</script>
+</body>
+</html>

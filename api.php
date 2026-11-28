@@ -89,6 +89,11 @@ if ($parts === ['kunden'] && $method === 'GET') {
     json_out($out);
 }
 
+if (($parts[0] ?? '') === 'customer-links' && isset($parts[1]) && ($parts[2] ?? '') === 'revoke' && $method === 'POST') {
+    if (!preg_match(ID_RE, $parts[1])) throw new HttpError(400, 'Ungültige ID');
+    json_out($db->revokeCustomerLink($parts[1]));
+}
+
 if (($parts[0] ?? '') !== 'checks' || !isset($parts[1])) throw new HttpError(404, 'Unbekannte Route');
 $id = $parts[1];
 if (!preg_match(ID_RE, $id)) throw new HttpError(400, 'Ungültige ID');
@@ -131,6 +136,16 @@ if (count($parts) === 3 && in_array($parts[2], ['checkliste', 'checkliste.pdf'],
         $json = $body + ['savedAt' => gmdate('c'), 'savedBy' => $user];
         @file_put_contents($store->path($row['folder'], 'checkliste.json'), json_encode($json, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         json_out(['ok' => true, 'folder' => $row['folder'], 'file' => $fileName]);
+    }
+}
+
+// upload links for end customers: checks/{id}/customer-links
+if (count($parts) === 3 && $parts[2] === 'customer-links') {
+    if ($method === 'GET') json_out($db->customerLinks($id));
+    if ($method === 'POST') {
+        $b = json_body();
+        $days = isset($b['days']) && (int)$b['days'] > 0 ? min(365, (int)$b['days']) : null;
+        json_out($db->createCustomerLink($id, $days, $user));
     }
 }
 
