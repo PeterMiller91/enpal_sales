@@ -398,7 +398,15 @@
   }
 
   /** Send queued changes, receive everything new from other devices. Returns ids of checks that changed. */
-  async function pushPull() {
+  // Exchanges with the server run one after another, so they can also be triggered while files are uploading.
+  let pushChain = Promise.resolve();
+  function pushPull() {
+    const p = pushChain.then(pushPullOnce, pushPullOnce);
+    pushChain = p.catch(() => {});
+    return p;
+  }
+
+  async function pushPullOnce() {
     const ops = (await DB.allOps()).slice(0, 500);
     ops.forEach((o) => inFlight.add(o.opId));
     const since = Number((await DB.getMeta('rev')) || 0);
@@ -1366,9 +1374,23 @@ ${sig || (c.customer.advisor || '')}`.trim();
     if (!check.folder) {
       if (!check.started) setValue('started', true);
       await save({ immediate: true });
-      toast('Kunde wird gespeichert …', 2000);
-      await sync();
-      if (!check.folder) return toast('Kunde konnte noch nicht gespeichert werden – bitte gleich nochmal versuchen.', 5000);
+      toast('Kunde wird gespeichert …', 3000);
+      // send just the data (not the photos) – works even while uploads are running
+      let reason = '';
+      for (let i = 0; i < 4 && !check.folder; i++) {
+        try {
+          const changed = await pushPull();
+          if (changed.size) onRemoteChange(changed);
+        } catch (e) {
+          reason = e.message;
+          if (e.status === 401) return toast('Bitte neu anmelden.', 5000);
+        }
+        if (!check.folder) await new Promise((r) => setTimeout(r, 800));
+      }
+      if (!check.folder) {
+        return toast(`Kunde konnte nicht gespeichert werden${reason ? ': ' + reason : ' – bitte Internetverbindung prüfen'}.`, 7000);
+      }
+      scheduleSync(500); // photos continue in the background
     }
     const c = check;
     const linkUrl = (token) => new URL(`fotos/?t=${token}`, location.href).href;
