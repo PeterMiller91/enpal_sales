@@ -57,6 +57,20 @@ final class SitePhotos
         // v2: links limited to selected photos (JSON list of photo ids; NULL = whole site)
         $cols = array_column($this->pdo->query('PRAGMA table_info(shares)')->fetchAll(PDO::FETCH_ASSOC), 'name');
         if (!in_array('photo_ids', $cols, true)) $this->pdo->exec('ALTER TABLE shares ADD COLUMN photo_ids TEXT');
+        // v3: Bauprotokoll (entries + full change history) and links that also show it
+        if (!in_array('show_log', $cols, true)) $this->pdo->exec('ALTER TABLE shares ADD COLUMN show_log INTEGER NOT NULL DEFAULT 0');
+        $this->pdo->exec(<<<SQL
+            CREATE TABLE IF NOT EXISTS log_entries (
+                id TEXT PRIMARY KEY, site_id TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL,
+                qty REAL, unit TEXT, serial TEXT, assignee TEXT, due TEXT, note TEXT, photo_ids TEXT,
+                internal INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, done_at TEXT, done_by TEXT,
+                created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+            );
+            CREATE INDEX IF NOT EXISTS log_site ON log_entries(site_id, at);
+            CREATE TABLE IF NOT EXISTS log_history (
+                n INTEGER PRIMARY KEY AUTOINCREMENT, entry_id TEXT NOT NULL, action TEXT NOT NULL, data TEXT NOT NULL, by_user TEXT, at TEXT NOT NULL
+            );
+        SQL);
     }
 
     private function path(string ...$parts): string
@@ -80,12 +94,15 @@ final class SitePhotos
         $rows = $this->pdo->query("SELECT s.*,
                 (SELECT COUNT(*) FROM photos p WHERE p.site_id = s.id AND p.deleted_at IS NULL) AS photo_count,
                 (SELECT MAX(day) FROM photos p WHERE p.site_id = s.id AND p.deleted_at IS NULL) AS last_day,
-                (SELECT id FROM photos p WHERE p.site_id = s.id AND p.deleted_at IS NULL ORDER BY uploaded_at DESC LIMIT 1) AS cover
+                (SELECT id FROM photos p WHERE p.site_id = s.id AND p.deleted_at IS NULL ORDER BY uploaded_at DESC LIMIT 1) AS cover,
+                (SELECT COUNT(*) FROM log_entries l WHERE l.site_id = s.id AND l.deleted_at IS NULL) AS log_count,
+                (SELECT COUNT(*) FROM log_entries l WHERE l.site_id = s.id AND l.deleted_at IS NULL AND l.kind = 'open' AND l.done_at IS NULL) AS open_count
             FROM sites s ORDER BY s.archived, COALESCE(last_day, substr(s.created_at, 1, 10)) DESC, s.name")->fetchAll(PDO::FETCH_ASSOC);
         return array_map(fn($r) => [
             'id' => $r['id'], 'name' => $r['name'], 'address' => $r['address'] ?? '', 'customer' => $r['customer'] ?? '',
             'note' => $r['note'] ?? '', 'folder' => $r['folder'], 'archived' => (bool)$r['archived'],
             'photoCount' => (int)$r['photo_count'], 'lastDay' => $r['last_day'], 'cover' => $r['cover'], 'createdAt' => $r['created_at'],
+            'logCount' => (int)$r['log_count'], 'openCount' => (int)$r['open_count'],
         ], $rows);
     }
 
@@ -310,7 +327,7 @@ final class SitePhotos
     // ---------------------------------------------------------------- read-only links for observers
 
     /** Create a read-only link for an observer. */
-    public function createShare(string $siteId, string $label, ?int $days, string $user, ?array $photoIds = null): array
+    public function createShare(string $siteId, string $label, ?int $days, string $user, ?array $photoIds = null, bool $showLog = false): array
     {
         $this->site($siteId);
         if ($photoIds !== null) {
@@ -324,8 +341,8 @@ final class SitePhotos
         $token = bin2hex(random_bytes(16));
         $id = bin2hex(random_bytes(12));
         $expires = $days ? gmdate('Y-m-d\TH:i:s\Z', time() + $days * 86400) : null;
-        $this->pdo->prepare('INSERT INTO shares (id, site_id, token_hash, token, label, created_by, created_at, expires_at, photo_ids) VALUES (?,?,?,?,?,?,?,?,?)')
-            ->execute([$id, $siteId, hash('sha256', $token), $token, $label, $user, self::now(), $expires, $photoIds !== null ? json_encode($photoIds) : null]);
+        $this->pdo->prepare('INSERT INTO shares (id, site_id, token_hash, token, label, created_by, created_at, expires_at, photo_ids, show_log) VALUES (?,?,?,?,?,?,?,?,?,?)')
+            ->execute([$id, $siteId, hash('sha256', $token), $token, $label, $user, self::now(), $expires, $photoIds !== null ? json_encode($photoIds) : null, $showLog && $photoIds === null ? 1 : 0]);
         return $this->shareOut($this->shareRow($id));
     }
 
@@ -346,6 +363,7 @@ final class SitePhotos
             'expiresAt' => $r['expires_at'], 'revokedAt' => $r['revoked_at'], 'accessCount' => (int)$r['access_count'],
             'lastAccessAt' => $r['last_access_at'], 'active' => $r['revoked_at'] === null && !$expired,
             'photoIds' => isset($r['photo_ids']) && $r['photo_ids'] !== null ? json_decode($r['photo_ids'], true) : null,
+            'showLog' => !empty($r['show_log']),
         ];
     }
 
@@ -384,6 +402,191 @@ final class SitePhotos
         if ($p['site_id'] !== $siteId || $p['deleted_at']) throw new HttpError(404, 'Foto nicht gefunden');
         if ($onlyIds !== null && !in_array($photoId, $onlyIds, true)) throw new HttpError(404, 'Foto nicht gefunden');
         return $this->file($photoId);
+    }
+
+    // ---------------------------------------------------------------- Bauprotokoll
+
+    public const LOG_KINDS = ['work' => 'Arbeit erledigt', 'mat' => 'Material verbaut', 'open' => 'Offener Punkt', 'note' => 'Notiz / Problem'];
+    public const UNITS = ['Stk', 'm', 'm²', 'm³', 'kg', 'l', 'Pkg', 'Rolle', 'Satz', 'h', 'pauschal'];
+
+    public function sitePath(string ...$parts): string
+    {
+        return $this->path(...$parts);
+    }
+
+    /** Site row (name, address, folder …) for reports. */
+    public function siteInfo(string $id): array
+    {
+        return $this->site($id);
+    }
+
+    public function logEntries(string $siteId): array
+    {
+        $this->site($siteId);
+        $st = $this->pdo->prepare('SELECT * FROM log_entries WHERE site_id = ? AND deleted_at IS NULL ORDER BY at, created_at');
+        $st->execute([$siteId]);
+        return array_map([self::class, 'logOut'], $st->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    private static function logOut(array $r): array
+    {
+        return [
+            'id' => $r['id'], 'siteId' => $r['site_id'], 'kind' => $r['kind'], 'text' => $r['text'],
+            'qty' => $r['qty'] !== null ? (float)$r['qty'] : null, 'unit' => $r['unit'] ?? '', 'serial' => $r['serial'] ?? '',
+            'assignee' => $r['assignee'] ?? '', 'due' => $r['due'], 'note' => $r['note'] ?? '',
+            'photoIds' => $r['photo_ids'] ? (json_decode($r['photo_ids'], true) ?: []) : [], 'internal' => (bool)$r['internal'],
+            'at' => $r['at'], 'doneAt' => $r['done_at'], 'doneBy' => $r['done_by'],
+            'createdBy' => $r['created_by'], 'createdAt' => $r['created_at'], 'updatedAt' => $r['updated_at'],
+        ];
+    }
+
+    private function logRow(string $id): ?array
+    {
+        $st = $this->pdo->prepare('SELECT * FROM log_entries WHERE id = ?');
+        $st->execute([$id]);
+        return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private function logHistory(string $entryId, string $action, array $data, string $user): void
+    {
+        $this->pdo->prepare('INSERT INTO log_history (entry_id, action, data, by_user, at) VALUES (?,?,?,?,?)')
+            ->execute([$entryId, $action, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $user, self::now()]);
+    }
+
+    private static function isoOrNull($v): ?string
+    {
+        if (!is_string($v) || $v === '' || ($t = strtotime($v)) === false) return null;
+        return gmdate('Y-m-d\TH:i:s\Z', $t);
+    }
+
+    /** Create or change an entry (idempotent per id, so the app can resend after a dead spot). */
+    public function saveLogEntry(string $siteId, string $id, array $b, string $user): array
+    {
+        $this->site($siteId);
+        $old = $this->logRow($id);
+        if ($old && $old['site_id'] !== $siteId) throw new HttpError(409, 'Eintrag gehört zu einer anderen Baustelle');
+        if ($old && $old['deleted_at']) return self::logOut($old); // removed meanwhile: do not bring it back
+        $kind = (string)($b['kind'] ?? ($old['kind'] ?? ''));
+        if (!isset(self::LOG_KINDS[$kind])) throw new HttpError(400, 'Ungültige Art des Eintrags');
+        $text = trim(mb_substr((string)($b['text'] ?? ''), 0, 300));
+        if ($text === '') throw new HttpError(400, 'Bitte beschreiben, was eingetragen werden soll');
+        $str = fn(string $k, int $max) => trim(mb_substr((string)($b[$k] ?? ''), 0, $max));
+        $qty = isset($b['qty']) && $b['qty'] !== '' && is_numeric(str_replace(',', '.', (string)$b['qty'])) ? max(0, (float)str_replace(',', '.', (string)$b['qty'])) : null;
+        $unit = in_array($b['unit'] ?? '', self::UNITS, true) ? $b['unit'] : ($qty !== null ? 'Stk' : '');
+        $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b['due'] ?? '')) ? $b['due'] : null;
+        $ids = array_values(array_unique(array_filter(array_map('strval', is_array($b['photoIds'] ?? null) ? $b['photoIds'] : []), fn($x) => (bool)preg_match('/^[A-Za-z0-9_-]{6,64}$/', $x))));
+        $ids = array_slice($ids, 0, 60);
+        $at = $old['at'] ?? (self::isoOrNull($b['at'] ?? null) ?? self::now());
+        if ($at > gmdate('Y-m-d\TH:i:s\Z', time() + 600)) $at = self::now(); // device clock ahead
+        $doneAt = $old['done_at'] ?? null;
+        $doneBy = $old['done_by'] ?? null;
+        if ($kind === 'open' && array_key_exists('done', $b)) {
+            if ($b['done'] && !$doneAt) { $doneAt = self::isoOrNull($b['doneAt'] ?? null) ?? self::now(); $doneBy = $user; }
+            if (!$b['done']) { $doneAt = null; $doneBy = null; }
+        }
+        if ($kind !== 'open') { $doneAt = null; $doneBy = null; }
+        $vals = [
+            'kind' => $kind, 'text' => $text, 'qty' => $kind === 'mat' ? $qty : null, 'unit' => $kind === 'mat' ? $unit : '',
+            'serial' => $kind === 'mat' ? $str('serial', 120) : '', 'assignee' => $kind === 'open' ? $str('assignee', 80) : '',
+            'due' => $kind === 'open' ? $due : null, 'note' => $str('note', 2000), 'photo_ids' => $ids ? json_encode($ids) : null,
+            'internal' => !empty($b['internal']) ? 1 : 0, 'done_at' => $doneAt, 'done_by' => $doneBy,
+        ];
+        $now = self::now();
+        if ($old) {
+            $changed = false;
+            foreach ($vals as $k => $v) {
+                $same = $k === 'qty' ? ($old[$k] === null ? $v === null : $v !== null && abs((float)$old[$k] - $v) < 1e-9) : (string)$old[$k] === (string)$v;
+                if (!$same) $changed = true;
+            }
+            if (!$changed) return self::logOut($old);
+            $this->pdo->prepare('UPDATE log_entries SET kind=?, text=?, qty=?, unit=?, serial=?, assignee=?, due=?, note=?, photo_ids=?, internal=?, done_at=?, done_by=?, updated_at=? WHERE id=?')
+                ->execute([...array_values($vals), $now, $id]);
+            $action = $old['done_at'] === null && $doneAt !== null ? 'erledigt' : ($old['done_at'] !== null && $doneAt === null ? 'wieder offen' : 'geändert');
+        } else {
+            $this->pdo->prepare('INSERT INTO log_entries (kind, text, qty, unit, serial, assignee, due, note, photo_ids, internal, done_at, done_by, id, site_id, at, created_by, created_at, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                ->execute([...array_values($vals), $id, $siteId, $at, $user, $now, $now]);
+            $action = 'angelegt';
+        }
+        $this->logHistory($id, $action, $vals, $user);
+        $this->pdo->prepare('UPDATE sites SET updated_at = ? WHERE id = ?')->execute([$now, $siteId]);
+        $this->writeLogText($siteId);
+        return self::logOut($this->logRow($id));
+    }
+
+    /** Entries are never deleted for good: hidden, kept with their history. */
+    public function removeLogEntry(string $id, string $user): void
+    {
+        $r = $this->logRow($id);
+        if (!$r || $r['deleted_at']) return;
+        $this->pdo->prepare('UPDATE log_entries SET deleted_at = ?, updated_at = ? WHERE id = ?')->execute([self::now(), self::now(), $id]);
+        $this->logHistory($id, 'entfernt', ['text' => $r['text']], $user);
+        $this->writeLogText($r['site_id']);
+    }
+
+    /** Change history of a site's entries, newest first. */
+    public function logChanges(string $siteId): array
+    {
+        $st = $this->pdo->prepare('SELECT h.*, l.text AS cur_text FROM log_history h JOIN log_entries l ON l.id = h.entry_id WHERE l.site_id = ? ORDER BY h.n DESC LIMIT 500');
+        $st->execute([$siteId]);
+        return array_map(fn($r) => ['entryId' => $r['entry_id'], 'action' => $r['action'], 'by' => $r['by_user'], 'at' => $r['at'],
+            'text' => json_decode($r['data'], true)['text'] ?? $r['cur_text']], $st->fetchAll(PDO::FETCH_ASSOC));
+    }
+
+    /** Material summed up by article and unit. */
+    public static function materialSummary(array $entries): array
+    {
+        $sum = [];
+        foreach ($entries as $e) {
+            if ($e['kind'] !== 'mat') continue;
+            $k = mb_strtolower($e['text']) . '|' . $e['unit'];
+            $sum[$k] ??= ['text' => $e['text'], 'unit' => $e['unit'], 'qty' => null, 'serials' => [], 'count' => 0];
+            if ($e['qty'] !== null) $sum[$k]['qty'] = ($sum[$k]['qty'] ?? 0) + $e['qty'];
+            if ($e['serial'] !== '') $sum[$k]['serials'][] = $e['serial'];
+            $sum[$k]['count']++;
+        }
+        $out = array_values($sum);
+        usort($out, fn($a, $b) => strcasecmp($a['text'], $b['text']));
+        return $out;
+    }
+
+    public static function fmtQty(?float $q, string $unit): string
+    {
+        if ($q === null) return '';
+        return rtrim(rtrim(number_format($q, 2, ',', '.'), '0'), ',') . ($unit !== '' ? " $unit" : '');
+    }
+
+    /** Bauprotokoll.txt in the site folder: readable for anyone browsing the FTP. */
+    private function writeLogText(string $siteId): void
+    {
+        $s = $this->site($siteId);
+        $entries = $this->logEntries($siteId);
+        $tz = new DateTimeZone('Europe/Berlin');
+        $loc = fn(?string $iso, string $f) => $iso ? (new DateTime($iso))->setTimezone($tz)->format($f) : '';
+        $out = "BAUPROTOKOLL – {$s['name']}\r\n" . ($s['address'] ? "{$s['address']}\r\n" : '') . 'Stand: ' . $loc(self::now(), 'd.m.Y H:i') . "\r\n\r\n";
+        $open = array_filter($entries, fn($e) => $e['kind'] === 'open' && !$e['doneAt']);
+        $out .= "OFFENE PUNKTE (" . count($open) . ")\r\n";
+        foreach ($open as $e) $out .= "  [ ] {$e['text']}" . ($e['assignee'] ? " – {$e['assignee']}" : '') . ($e['due'] ? ' – bis ' . date('d.m.Y', strtotime($e['due'])) : '') . "\r\n";
+        $out .= "\r\nMATERIAL\r\n";
+        foreach (self::materialSummary($entries) as $m) $out .= '  ' . str_pad(self::fmtQty($m['qty'], $m['unit']), 12) . " {$m['text']}" . ($m['serials'] ? ' (SN ' . implode(', ', $m['serials']) . ')' : '') . "\r\n";
+        $out .= "\r\nVERLAUF\r\n";
+        $events = [];
+        foreach ($entries as $e) {
+            $events[] = [$e['at'], $e, false];
+            if ($e['doneAt']) $events[] = [$e['doneAt'], $e, true];
+        }
+        usort($events, fn($a, $b) => strcmp($a[0], $b[0]));
+        $day = '';
+        foreach ($events as [$at, $e, $done]) {
+            $d = $loc($at, 'd.m.Y');
+            if ($d !== $day) { $out .= "\r\n  $d\r\n"; $day = $d; }
+            $label = $done ? 'Erledigt' : self::LOG_KINDS[$e['kind']];
+            $out .= '    ' . $loc($at, 'H:i') . " $label: {$e['text']}"
+                . ($e['kind'] === 'mat' && !$done && $e['qty'] !== null ? ' – ' . self::fmtQty($e['qty'], $e['unit']) : '')
+                . ($e['serial'] && !$done ? " – SN {$e['serial']}" : '') . ($e['internal'] ? ' (intern)' : '') . "\r\n";
+            if ($e['note'] !== '' && !$done) $out .= "          {$e['note']}\r\n";
+        }
+        @file_put_contents($this->path($s['folder'], 'Bauprotokoll.txt'), $out);
     }
 
     public function tmpDir(): string

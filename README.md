@@ -125,6 +125,13 @@ Fotos von Baustellen geordnet hochladen, gleiche Anmeldung wie die Bau-App; alle
 - **Teilen mit Beobachtern:** In der Baustelle „Teilen“ → Link für eine Person erstellen (7/30/90 Tage oder
   unbegrenzt). Der Link (`baustelle/share.php?t=…`) zeigt nur diese Baustelle, ohne Login, schreibgeschützt,
   ohne Notizen und Benutzernamen, mit ZIP-Download. Aufrufe werden gezählt, Links lassen sich jederzeit sperren.
+- **Bauprotokoll** (Reiter „Protokoll“ je Baustelle): fortlaufende Einträge – Arbeit erledigt, Material verbaut
+  (Menge, Einheit, Seriennummer; Schnellauswahl mit handelsüblichem Elektro-Material in `baustelle/material.js`
+  plus „Zuletzt verwendet“), offene Punkte (zuständig, Frist, abhaken) und Notizen; Fotos verknüpfbar.
+  Einträge können als „intern“ markiert werden. Funktioniert auch ohne Netz (wird nachgeschoben).
+  Nichts wird endgültig gelöscht, jede Änderung steht im Änderungsverlauf. Materialliste wird summiert.
+  PDF „Bauprotokoll_<Baustelle>.pdf“ und immer aktuell `Bauprotokoll.txt` im Ordner der Baustelle.
+  Beobachter-Links können das Protokoll mitzeigen (ohne interne Einträge und Namen).
 
 ## Fahrtenbuch (`/fahrtenbuch`)
 

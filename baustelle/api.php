@@ -56,13 +56,35 @@ if (($parts[0] ?? '') === 'sites' && isset($parts[1])) {
     if ($action === '' && $method === 'POST') json_out($sp->saveSite($siteId, json_body(), $user));
     if ($action === 'photos' && $method === 'GET') json_out($sp->photos($siteId));
 
+    // Bauprotokoll
+    if ($action === 'log' && !isset($parts[3]) && $method === 'GET') json_out($sp->logEntries($siteId));
+    if ($action === 'log' && ($parts[3] ?? '') === 'history' && $method === 'GET') json_out($sp->logChanges($siteId));
+    if ($action === 'log' && isset($parts[3]) && $parts[3] !== 'history' && $method === 'POST') {
+        if (!preg_match(ID_RE, $parts[3])) throw new HttpError(400, 'Ungültige ID');
+        json_out($sp->saveLogEntry($siteId, $parts[3], json_body(), $user));
+    }
+    if ($action === 'log.pdf' && $method === 'GET') {
+        require dirname(__DIR__) . '/lib/bauprotokoll.php';
+        @set_time_limit(300);
+        $opt = [];
+        foreach (['photos', 'material', 'open', 'internal'] as $k) $opt[$k] = ($_GET[$k] ?? '1') === '1';
+        $file = build_site_log_pdf($sp, $siteId, $opt);
+        while (ob_get_level()) ob_end_clean();
+        header('Content-Type: application/pdf');
+        header('Content-Length: ' . filesize($file));
+        header('Cache-Control: no-store');
+        header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode(basename($file)));
+        readfile($file);
+        exit;
+    }
+
     // read-only links for observers
     if ($action === 'shares' && $method === 'GET') json_out($sp->shares($siteId));
     if ($action === 'shares' && $method === 'POST') {
         $b = json_body();
         $days = isset($b['days']) && (int)$b['days'] > 0 ? min(3650, (int)$b['days']) : null;
         $ids = is_array($b['photoIds'] ?? null) ? array_slice($b['photoIds'], 0, 2000) : null;
-        json_out($sp->createShare($siteId, (string)($b['label'] ?? ''), $days, $user, $ids));
+        json_out($sp->createShare($siteId, (string)($b['label'] ?? ''), $days, $user, $ids, !empty($b['showLog'])));
     }
 
     // one photo per request (multipart: file + meta JSON); the app sends photos already resized
@@ -106,6 +128,12 @@ if ($route === 'photos/remove' && $method === 'POST') {
         if (is_string($pid) && preg_match(ID_RE, $pid)) { $sp->removePhoto($pid); $n++; }
     }
     json_out(['ok' => true, 'removed' => $n]);
+}
+
+if (($parts[0] ?? '') === 'log' && isset($parts[1]) && ($parts[2] ?? '') === 'remove' && $method === 'POST') {
+    if (!preg_match(ID_RE, $parts[1])) throw new HttpError(400, 'Ungültige ID');
+    $sp->removeLogEntry($parts[1], $user);
+    json_out(['ok' => true]);
 }
 
 if (($parts[0] ?? '') === 'shares' && isset($parts[1]) && ($parts[2] ?? '') === 'revoke' && $method === 'POST') {

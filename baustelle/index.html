@@ -111,6 +111,59 @@ input[type=range] { padding: 0; min-height: 32px; accent-color: var(--accent); b
 #lb .nav.prev { left: 8px; } #lb .nav.next { right: 8px; }
 #lb .lb-info { background: #fff; color: var(--text); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; max-height: 45vh; overflow: auto; }
 #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); z-index: 40; }
+/* Bauprotokoll */
+.tabs { display: flex; margin: 6px -16px -12px; padding: 0 16px; }
+.tabs a { flex: 1; text-align: center; color: #C9D6EE; font-weight: 700; font-size: 15px; padding: 10px 0; border-bottom: 3px solid transparent; margin-bottom: -3px; text-decoration: none; }
+.tabs a[aria-current="page"] { color: #fff; border-bottom-color: var(--yellow); }
+.tabs a .n { font-weight: 500; opacity: .8; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kpi { border-radius: 10px; padding: 8px; text-align: center; border: 0; font: inherit; color: inherit; text-decoration: none; display: block; }
+.kpi b { display: block; font-size: 22px; line-height: 1.1; } .kpi span { font-size: 12px; font-weight: 600; }
+.kpi.ok { background: #E2F3E8; color: #17703A; } .kpi.open { background: var(--warn-soft); color: var(--warn-ink); } .kpi.mat { background: var(--yellow-soft); color: #6B5600; }
+.prog { height: 8px; border-radius: 4px; background: var(--accent-soft); overflow: hidden; } .prog i { display: block; height: 100%; background: #17703A; }
+.lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ent { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid #EEF2F0; }
+.ent:first-of-type { border-top: 0; }
+.ent .ic { width: 30px; height: 30px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+.ic.work, .ic.done { background: #E2F3E8; color: #17703A; } .ic.mat { background: var(--yellow); color: var(--accent); }
+.ic.open { background: var(--warn-soft); color: #B45309; } .ic.note { background: var(--accent-soft); color: var(--accent); }
+.ent .grow { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; color: inherit; }
+.ent .t { font-weight: 600; font-size: 14px; } .ent .m { font-size: 12px; color: var(--muted); }
+.ent .nt { font-size: 13px; margin-top: 2px; white-space: pre-wrap; }
+.ent.done .t { text-decoration: line-through; color: var(--muted); }
+.ent .tick { width: 24px; height: 24px; min-height: 24px; margin: 3px 0 0; padding: 0; accent-color: #17703A; flex: none; }
+.ent .thumbs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.thumbs .th { width: 52px; height: 52px; border-radius: 6px; overflow: hidden; background: var(--accent-soft); border: 0; padding: 0; position: relative; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: var(--accent); }
+.thumbs .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pill { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; background: var(--accent-soft); color: var(--accent); }
+.pill.late { background: #FDE2E2; color: #9F1D1D; } .pill.wait { background: var(--yellow-soft); color: #6B5600; }
+.fab { position: fixed; right: max(16px, calc(50% - 464px)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 7; background: var(--yellow); color: var(--accent); border: 0; border-radius: 999px; font-weight: 800; padding: 0 20px; min-height: 54px; box-shadow: 0 6px 16px rgba(10,42,92,.3); font-size: 15px; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.seg button { min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; padding: 0 10px; text-align: left; }
+.seg button .ic { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex: none; }
+.seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
+.sugg { display: flex; gap: 6px; flex-wrap: wrap; }
+.sugg button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--text); min-height: 36px; text-align: left; }
+.sugg.scroll { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: thin; }
+.sugg.scroll button { flex: none; }
+.sugg button.grp { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent); }
+.sugg button.grp[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sugg button.it:hover, .sugg button.it:focus { border-color: var(--yellow); background: var(--yellow-soft); }
+.pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.pick button { width: 60px; height: 60px; border-radius: 8px; overflow: hidden; border: 0; padding: 0; background: var(--accent-soft); position: relative; color: var(--accent); font-weight: 800; font-size: 11px; }
+.pick button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pick button[aria-pressed="true"] { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.pick button[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--yellow); color: var(--accent); font-size: 12px; line-height: 18px; text-align: center; }
+.pick .add { font-size: 11px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.chk { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.chk input { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); margin: 0; flex: none; }
+.mt { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mt td { padding: 8px 0; border-top: 1px solid #EEF2F0; vertical-align: top; } .mt tr:first-child td { border-top: 0; }
+.mt td.q { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 10px; }
+.mt .sn { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
+details.hist summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent); }
+.hrow { font-size: 12px; color: var(--muted); padding: 5px 0; border-top: 1px solid #EEF2F0; } .hrow b { color: var(--text); }
 dialog.sheet { border: 0; border-radius: 16px 16px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); margin: auto auto 0; width: 100%; max-width: 640px; }
 dialog.sheet::backdrop { background: rgba(20, 32, 29, .45); }
 dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
@@ -120,6 +173,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
 <body>
 <div id="app"></div>
 <div id="toast" role="status" hidden></div>
+<script src="material.js"></script>
 <script>
 (function () {
   'use strict';
@@ -408,7 +462,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
   }
 
   /** Camera / gallery → resize → queue → upload */
-  function pick(siteId, source) {
+  function pick(siteId, source, opts = {}) {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = source === 'camera' ? 'image/*' : 'image/*,application/pdf';
@@ -420,8 +474,8 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       const files = Array.from(input.files || []);
       input.remove();
       if (!files.length) return;
-      const category = ls.get('cat-' + siteId, 'vorher');
-      const note = ((document.getElementById('upNote') || {}).value || '').trim();
+      const category = opts.category || ls.get('cat-' + siteId, 'vorher');
+      const note = opts.note !== undefined ? opts.note : ((document.getElementById('upNote') || {}).value || '').trim();
       const qs = quality();
       const now = Date.now();
       // 1) all originals go into the queue at once (one transaction) – nothing is lost if the page is left now
@@ -439,7 +493,8 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       } finally {
         storing--;
       }
-      const n = document.getElementById('upNote'); if (n) n.value = '';
+      const n = document.getElementById('upNote'); if (n && opts.note === undefined) n.value = '';
+      if (opts.onAdded) opts.onAdded(items.map((it) => it.id));
       toast(`${items.length} ${items.length === 1 ? 'Foto ist' : 'Fotos sind'} in der Warteschlange – die Seite darf jetzt verlassen werden.`, 3500);
       // camera: add the position once it is known (if the photos are not prepared yet)
       if (pos) pos.then(async (p) => {
@@ -458,10 +513,16 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
   }
 
   // ---------------------------------------------------------------- views
-  function header(title, sub, back, links = '') {
+  function header(title, sub, back, links = '', extra = '') {
     return `<header class="bar"><div class="bar-top">
-      ${back ? `<button class="icon-btn" data-go="${back}" aria-label="Zurück">${icon('back', 22)}</button>` : '<span class="kicker">Baustellen-Fotos</span>'}
-      <nav class="top-links">${links}</nav></div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
+      ${back ? `<button class="icon-btn" data-go="${back}" aria-label="Zurück">${icon('back', 22)}</button>` : '<span class="kicker">Baustellen</span>'}
+      <nav class="top-links">${links}</nav></div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}${extra}</header>`;
+  }
+  /** Fotos | Protokoll */
+  function siteTabs(site, active) {
+    const open = logEntries.length && logSite === site.id ? logEntries.filter((e) => e.kind === 'open' && !e.doneAt).length : site.openCount;
+    return `<nav class="tabs" aria-label="Bereich"><a href="#/site/${site.id}" ${active === 'fotos' ? 'aria-current="page"' : ''}>Fotos <span class="n">· ${site.photoCount}</span></a>
+      <a href="#/site/${site.id}/log" ${active === 'log' ? 'aria-current="page"' : ''}>Protokoll${open ? ` <span class="n">· ${open} offen</span>` : ''}</a></nav>`;
   }
 
   function viewLogin() {
@@ -484,7 +545,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     const list = state.sites.filter((s) => s.archived === showArchived && (!term || `${s.name} ${s.address} ${s.customer}`.toLowerCase().includes(term)));
     const archivedCount = state.sites.filter((s) => s.archived).length;
     const waiting = queueItems.length;
-    $app.innerHTML = `${header('Baustellen', `${state.sites.filter((s) => !s.archived).length} aktiv`, null, `${queueItems.length ? `<button data-go="#/queue">Warteschlange (${queueItems.length})</button>` : ''}<a href="../">Bau-App</a>`)}
+    $app.innerHTML = `${header('Baustellen', `${state.sites.filter((s) => !s.archived).length} aktiv · Fotos & Bauprotokoll`, null, `${queueItems.length ? `<button data-go="#/queue">Warteschlange (${queueItems.length})</button>` : ''}<a href="../">Bau-App</a>`)}
       <main>
         <button class="btn primary big" data-act="new-site">+ Neue Baustelle</button>
         ${waiting ? `<button class="hint warn" data-go="#/queue" style="border:0;text-align:left;cursor:pointer"><span data-upload-status>${esc(progress || `${waiting} Foto(s) warten auf Upload`)}</span> · Warteschlange ansehen</button>` : ''}
@@ -493,7 +554,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
         ${list.length ? `<div class="sites">${list.map((s) => `<button class="site" data-go="#/site/${s.id}">
             <span class="cover" ${s.cover ? `style="background-image:url('${photoUrl(s.cover, '&thumb=1')}')"` : ''}>${s.cover ? '' : icon('site', 28)}</span>
             <span class="grow"><span class="t1">${esc(s.name)}</span><span class="t2">${esc(s.address || s.customer || '')}</span>
-            <span class="count">${s.photoCount} Fotos${s.lastDay ? ' · zuletzt ' + new Date(s.lastDay + 'T12:00:00').toLocaleDateString('de-DE') : ''}</span></span></button>`).join('')}</div>`
+            <span class="count">${s.photoCount} Fotos${s.openCount ? ` · ${s.openCount} offen` : ''}${s.lastDay ? ' · zuletzt ' + new Date(s.lastDay + 'T12:00:00').toLocaleDateString('de-DE') : ''}</span></span></button>`).join('')}</div>`
           : `<p class="help">${showArchived ? 'Keine archivierten Baustellen.' : 'Noch keine Baustelle – lege die erste an.'}</p>`}
       </main>`;
     const s = document.getElementById('search');
@@ -529,7 +590,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
             : `<button class="ph${selected.has(p.id) ? ' sel' : ''}" data-photo="${p.id}" ${selecting ? `aria-pressed="${selected.has(p.id)}" aria-label="Foto ${esc(cats[p.category])} auswählen"` : `aria-label="Foto ${esc(cats[p.category])} öffnen"`}>${/\.pdf$/i.test(p.path) ? '<span class="doc">PDF</span>' : `<img src="${photoUrl(p.id, '&thumb=1')}" alt="" loading="lazy">`}${p.note ? '<span class="badge">Notiz</span>' : ''}${selecting ? `<span class="check">${selected.has(p.id) ? CHECK : ''}</span>` : ''}</button>`).join('')}</div>`).join('')}
       </section>`;
     }).join('');
-    $app.innerHTML = `${header(site.name, esc([site.address, site.customer].filter(Boolean).join(' · ')), '#/', `<button data-act="share">Teilen</button><button data-act="edit-site">Bearbeiten</button>${site.photoCount ? `<a href="api.php?p=sites/${id}/zip">Alle (ZIP)</a>` : ''}`)}
+    $app.innerHTML = `${header(site.name, esc([site.address, site.customer].filter(Boolean).join(' · ')), '#/', `<button data-act="share">Teilen</button><button data-act="edit-site">Bearbeiten</button>${site.photoCount ? `<a href="api.php?p=sites/${id}/zip">Alle (ZIP)</a>` : ''}`, siteTabs(site, 'fotos'))}
       <main>
         <section class="card">
           <div class="lbl">Kategorie für die nächsten Fotos</div>
@@ -617,9 +678,9 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
   }
 
   // ---------------------------------------------------------------- lightbox
-  function openPhoto(pid) {
+  function openPhoto(pid, onlyIds) {
     const siteId = location.hash.split('/')[2];
-    const list = photos.filter((p) => filter === 'alle' || p.category === filter);
+    const list = onlyIds ? photos.filter((p) => onlyIds.includes(p.id)) : photos.filter((p) => filter === 'alle' || p.category === filter);
     let i = list.findIndex((p) => p.id === pid);
     if (i < 0) return;
     const lb = document.createElement('div');
@@ -682,7 +743,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     }
     try { await navigator.clipboard.writeText(link); toast('Link kopiert'); } catch (_) { prompt('Link zum Kopieren:', link); }
   }
-  async function shareSheet(siteId) {
+  async function shareSheet(siteId, withLog = false) {
     const site = state.sites.find((s) => s.id === siteId);
     const d = document.createElement('dialog');
     d.className = 'sheet';
@@ -692,12 +753,13 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       try { list = await api(`sites/${siteId}/shares`); } catch (e) { toast(e.message); }
       const status = (s) => s.revokedAt ? 'gesperrt' : !s.active ? 'abgelaufen' : s.expiresAt ? `gültig bis ${new Date(s.expiresAt).toLocaleDateString('de-DE')}` : 'unbegrenzt gültig';
       d.innerHTML = `<form method="dialog" id="shForm"><h2>„${esc(site.name)}“ teilen</h2>
-        <p class="help" style="margin:0">Der Beobachter sieht nur diese Baustelle, ohne Login und ohne Notizen, und kann Fotos ansehen und als ZIP laden – aber nichts ändern.</p>
+        <p class="help" style="margin:0">Der Beobachter sieht nur diese Baustelle, ohne Login und ohne Notizen, und kann Fotos ansehen und als ZIP laden – aber nichts ändern. Mit Bauprotokoll sieht er zusätzlich Verlauf, Material und offene Punkte – interne Einträge und Namen nie.</p>
         <div class="field"><label for="shLabel">Für wen ist der Link?</label><input id="shLabel" placeholder="z. B. Bauherr Müller, Gutachter"></div>
         <div class="field"><label for="shDays">Gültig</label><select id="shDays"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option><option value="0">unbegrenzt (bis zum Sperren)</option></select></div>
+        <label class="chk"><input type="checkbox" id="shLog" ${withLog ? 'checked' : ''}> Bauprotokoll mitzeigen (ohne interne Einträge)</label>
         <button type="button" class="btn primary" data-sh="create">Link erstellen</button>
         ${list.length ? `<div class="lbl" style="margin-top:6px">Bestehende Links</div>${list.map((s) => `<div class="card" style="padding:10px;gap:6px">
-          <div class="row"><b>${esc(s.label)}${s.photoIds ? ` <span class="help">(${s.photoIds.length} ${s.photoIds.length === 1 ? 'Foto' : 'Fotos'})</span>` : ''}</b><span class="help">${esc(status(s))}</span></div>
+          <div class="row"><b>${esc(s.label)}${s.photoIds ? ` <span class="help">(${s.photoIds.length} ${s.photoIds.length === 1 ? 'Foto' : 'Fotos'})</span>` : ''}${s.showLog ? ' <span class="pill">+ Protokoll</span>' : ''}</b><span class="help">${esc(status(s))}</span></div>
           <div class="help">erstellt ${esc(fmtTs(s.createdAt))} von ${esc(s.createdBy)} · ${s.accessCount}× geöffnet${s.lastAccessAt ? ', zuletzt ' + esc(fmtTs(s.lastAccessAt)) : ''}</div>
           ${s.active ? `<div class="actions"><button type="button" class="btn small" data-sh="copy" data-token="${s.token}" data-label="${esc(s.label)}">Link kopieren / senden</button><button type="button" class="btn small danger" data-sh="revoke" data-id="${s.id}">Sperren</button></div>` : ''}</div>`).join('')}` : ''}
         <button class="btn" value="close">Schließen</button></form>`;
@@ -708,7 +770,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
         const label = d.querySelector('#shLabel').value.trim();
         if (!label) { toast('Bitte angeben, für wen der Link ist'); d.querySelector('#shLabel').focus(); return; }
         try {
-          const s = await post(`sites/${siteId}/shares`, { label, days: Number(d.querySelector('#shDays').value) });
+          const s = await post(`sites/${siteId}/shares`, { label, days: Number(d.querySelector('#shDays').value), showLog: d.querySelector('#shLog').checked });
           await draw();
           copyLink(shareLink(s.token), label);
         } catch (err) { toast(err.message, 5000); }
@@ -811,14 +873,363 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     d.showModal();
   }
 
+
+  // ---------------------------------------------------------------- Bauprotokoll
+  const KINDS = { work: ['✓', 'Arbeit erledigt'], mat: ['▣', 'Material verbaut'], open: ['!', 'Offener Punkt'], note: ['i', 'Notiz / Problem'] };
+  const UNITS = ['Stk', 'm', 'm²', 'm³', 'kg', 'l', 'Pkg', 'Rolle', 'Satz', 'h', 'pauschal'];
+  const ASSIGNEES = ['Ich', 'Elektriker', 'Monteur', 'Kunde', 'Enpal', 'Netzbetreiber', 'Heizungsbauer'];
+  let logEntries = [], logSite = null, logLoaded = false;
+  let openFilter = 'open';
+  const fmtQty = (q, u) => (q === null || q === undefined || q === '' ? '' : `${String(Math.round(Number(q) * 100) / 100).replace('.', ',')} ${u || ''}`.trim());
+  const fmtTime = (iso) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const fmtShort = (iso) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const today = () => localDay(new Date().toISOString());
+
+  // changes wait on the device until the server has them (dead spots in the basement)
+  const logQueue = () => ls.get('logq', []);
+  function applyPending(list, siteId) {
+    const out = [...list];
+    for (const p of logQueue().filter((x) => x.siteId === siteId)) {
+      const i = out.findIndex((e) => e.id === p.id);
+      if (p.remove) { if (i >= 0) out.splice(i, 1); continue; }
+      const cur = i >= 0 ? out[i] : null;
+      const e = { ...(cur || { createdAt: p.body.at, createdBy: state.user }), ...p.body, id: p.id, pending: true };
+      if (e.kind === 'open' && p.body.done !== undefined) e.doneAt = p.body.done ? (cur && cur.doneAt) || p.body.doneAt : null;
+      if (i >= 0) out[i] = e; else out.push(e);
+    }
+    return out;
+  }
+  async function loadLog(siteId) {
+    try {
+      const list = await api(`sites/${siteId}/log`);
+      if (logSite === siteId) { logEntries = applyPending(list, siteId); logLoaded = true; }
+    } catch (e) {
+      if (logSite === siteId) { logEntries = applyPending(logEntries.filter((x) => !x.pending), siteId); logLoaded = true; }
+    }
+  }
+  let flushing = false;
+  async function flushLog() {
+    if (flushing || !navigator.onLine) return;
+    flushing = true;
+    try {
+      for (;;) {
+        const qu = logQueue();
+        if (!qu.length) break;
+        const p = qu[0];
+        try {
+          if (p.remove) await post(`log/${p.id}/remove`, {});
+          else {
+            const saved = await post(`sites/${p.siteId}/log/${p.id}`, p.body);
+            if (logSite === p.siteId) { const i = logEntries.findIndex((e) => e.id === p.id); if (i >= 0 && logQueue().filter((x) => x.id === p.id).length === 1) logEntries[i] = saved; }
+          }
+        } catch (e) {
+          if (!e.status || e.status >= 500 || e.status === 401) break; // try again later
+          toast('Eintrag nicht gespeichert: ' + e.message, 6000);
+        }
+        ls.set('logq', logQueue().filter((x) => x.key !== p.key));
+      }
+    } finally {
+      flushing = false;
+      const s = state.sites.find((x) => x.id === logSite);
+      if (s) s.openCount = logEntries.filter((e) => e.kind === 'open' && !e.doneAt).length;
+      if (/\/log/.test(location.hash) && !document.querySelector('dialog[open]') && !document.getElementById('lb')) render();
+    }
+  }
+  window.addEventListener('online', flushLog);
+  setInterval(flushLog, 30000);
+  function logSave(siteId, id, body) {
+    ls.set('logq', [...logQueue(), { key: uid(), siteId, id, body }]);
+    logEntries = applyPending(logEntries.filter((e) => e.id !== id || !e.pending), siteId);
+    // apply on top of the current server copy
+    const i = logEntries.findIndex((e) => e.id === id);
+    if (i >= 0) { Object.assign(logEntries[i], body, { pending: true }); if (body.kind === 'open' && body.done !== undefined) logEntries[i].doneAt = body.done ? logEntries[i].doneAt || body.doneAt || new Date().toISOString() : null; }
+    flushLog();
+  }
+  function logRemove(siteId, id) {
+    ls.set('logq', [...logQueue(), { key: uid(), siteId, id, remove: true }]);
+    logEntries = logEntries.filter((e) => e.id !== id);
+    flushLog();
+  }
+  const bodyOf = (e) => ({ kind: e.kind, text: e.text, qty: e.qty, unit: e.unit, serial: e.serial, assignee: e.assignee, due: e.due, note: e.note, photoIds: e.photoIds || [], internal: !!e.internal, at: e.at });
+
+  function stats() {
+    const open = logEntries.filter((e) => e.kind === 'open' && !e.doneAt);
+    const done = logEntries.filter((e) => e.kind === 'work' || (e.kind === 'open' && e.doneAt));
+    return { open, done, mats: materialSummary() };
+  }
+  function materialSummary() {
+    const m = {};
+    logEntries.filter((e) => e.kind === 'mat').forEach((e) => {
+      const k = e.text.toLowerCase() + '|' + (e.unit || '');
+      m[k] = m[k] || { text: e.text, unit: e.unit || '', qty: null, serials: [], n: 0 };
+      if (e.qty !== null && e.qty !== undefined && e.qty !== '') m[k].qty = (m[k].qty || 0) + Number(e.qty);
+      if (e.serial) m[k].serials.push(e.serial);
+      m[k].n++;
+    });
+    return Object.values(m).sort((a, b) => a.text.localeCompare(b.text, 'de'));
+  }
+  function thumbsHtml(ids) {
+    if (!ids || !ids.length) return '';
+    return `<div class="thumbs">${ids.map((id) => {
+      const qd = queueItems.find((x) => x.id === id);
+      if (qd) return `<span class="th">${previewUrls.has(id) ? `<img src="${previewUrls.get(id)}" alt="">` : 'wartet'}</span>`;
+      const p = photos.find((x) => x.id === id);
+      if (!p) return '';
+      return `<button class="th" data-logphoto="${id}" aria-label="Foto öffnen">${/\.pdf$/i.test(p.path) ? 'PDF' : `<img src="${photoUrl(id, '&thumb=1')}" alt="" loading="lazy">`}</button>`;
+    }).join('')}</div>`;
+  }
+  function openRow(e, compact) {
+    const late = e.due && !e.doneAt && e.due < today();
+    const meta = [e.assignee, e.due ? 'bis ' + new Date(e.due + 'T12:00:00').toLocaleDateString('de-DE') : '', e.doneAt ? `erledigt ${fmtShort(e.doneAt)}, ${fmtTime(e.doneAt)}` : `seit ${fmtShort(e.at)}`].filter(Boolean).join(' · ');
+    return `<div class="ent${e.doneAt ? ' done' : ''}"><input type="checkbox" class="tick" data-tick="${e.id}" ${e.doneAt ? 'checked' : ''} aria-label="${esc(e.text)} erledigt">
+      <button class="grow" data-edit="${e.id}"><div class="t">${esc(e.text)}</div><div class="m">${esc(meta)}</div>${!compact && e.note ? `<div class="nt">${esc(e.note)}</div>` : ''}</button>
+      ${late ? '<span class="pill late">überfällig</span>' : ''}${e.pending ? '<span class="pill wait">wartet</span>' : ''}</div>`;
+  }
+  function eventRow({ at, e, done }) {
+    const k = done ? 'done' : e.kind;
+    const label = done ? 'Erledigt' : KINDS[e.kind][1];
+    const meta = [fmtTime(at), label, !done && e.kind === 'mat' && e.serial ? 'SN ' + e.serial : '', !done && e.kind === 'open' && e.assignee ? e.assignee : '', e.createdBy && !done ? e.createdBy : e.doneBy || ''].filter(Boolean).join(' · ');
+    return `<div class="ent"><span class="ic ${k}">${done ? '✓' : KINDS[e.kind][0]}</span>
+      <button class="grow" data-edit="${e.id}"><div class="t">${done ? 'Erledigt: ' : ''}${esc(e.text)}${!done && e.kind === 'mat' && fmtQty(e.qty, e.unit) ? ' – ' + esc(fmtQty(e.qty, e.unit)) : ''}</div>
+      <div class="m">${esc(meta)}</div>${!done && e.note ? `<div class="nt">${esc(e.note)}</div>` : ''}</button>
+      ${e.internal ? '<span class="pill">intern</span>' : ''}${e.pending ? '<span class="pill wait">wartet</span>' : ''}</div>${done ? '' : thumbsHtml(e.photoIds).replace('<div class="thumbs">', '<div class="thumbs" style="margin:-4px 0 6px 40px">')}`;
+  }
+
+  function viewLog(id) {
+    const site = state.sites.find((s) => s.id === id);
+    if (!site) { location.hash = '#/'; return; }
+    const { open, done, mats } = stats();
+    const events = [];
+    logEntries.forEach((e) => { events.push({ at: e.at, e, done: false }); if (e.kind === 'open' && e.doneAt) events.push({ at: e.doneAt, e, done: true }); });
+    events.sort((a, b) => b.at.localeCompare(a.at));
+    const days = [...new Set(events.map((x) => localDay(x.at)))];
+    const total = open.length + done.length;
+    $app.innerHTML = `${header(site.name, esc([site.address, site.customer].filter(Boolean).join(' · ')), '#/', `<button data-act="share-log">Teilen</button><a href="#/site/${id}/log/report">PDF</a>`, siteTabs(site, 'log'))}
+      <main>
+        <section class="card">
+          <div class="kpis"><a class="kpi ok" href="#/site/${id}/log/open" data-of="done"><b>${done.length}</b><span>erledigt</span></a><a class="kpi open" href="#/site/${id}/log/open" data-of="open"><b>${open.length}</b><span>offen</span></a><a class="kpi mat" href="#/site/${id}/log/report"><b>${mats.length}</b><span>Material</span></a></div>
+          ${total ? `<div class="prog" title="${Math.round((done.length / total) * 100)} % erledigt"><i style="width:${(done.length / total) * 100}%"></i></div>` : ''}
+        </section>
+        ${open.length ? `<section class="card" style="gap:0"><div class="row" style="margin-bottom:4px"><span class="lbl">Offen · ${open.length}</span><a class="qlink" href="#/site/${id}/log/open">Alle ›</a></div>
+          ${open.sort((a, b) => (a.due || '9').localeCompare(b.due || '9')).slice(0, 5).map((e) => openRow(e, true)).join('')}</section>` : ''}
+        ${!logLoaded ? '<p class="help">Protokoll wird geladen …</p>' : days.length ? days.map((d) => `<section class="card" style="gap:0"><div class="day" style="margin:0 0 4px"><h2>${d === today() ? 'Heute, ' : ''}${esc(fmtDay(d))}</h2><span class="help">${events.filter((x) => localDay(x.at) === d).length} Einträge</span></div>
+          ${events.filter((x) => localDay(x.at) === d).map(eventRow).join('')}</section>`).join('')
+          : `<div class="card"><b>Noch keine Einträge</b><p class="help" style="margin:0">Trage fortlaufend ein, was erledigt wurde, welches Material verbaut ist und was noch offen ist. Daraus entstehen Materialliste, offene Punkte und das Bauprotokoll als PDF.</p></div>`}
+        <div style="height:70px"></div>
+      </main>
+      <button class="fab" data-act="log-new">＋ Eintrag</button>`;
+  }
+
+  function viewOpen(id) {
+    const site = state.sites.find((s) => s.id === id);
+    if (!site) { location.hash = '#/'; return; }
+    const all = logEntries.filter((e) => e.kind === 'open');
+    const list = all.filter((e) => openFilter === 'all' || (openFilter === 'open' ? !e.doneAt : !!e.doneAt))
+      .sort((a, b) => (openFilter === 'done' ? (b.doneAt || '').localeCompare(a.doneAt || '') : (a.doneAt ? 1 : 0) - (b.doneAt ? 1 : 0) || (a.due || '9').localeCompare(b.due || '9') || a.at.localeCompare(b.at)));
+    const n = (f) => all.filter((e) => (f === 'open' ? !e.doneAt : !!e.doneAt)).length;
+    $app.innerHTML = `${header('Offene Punkte', esc(site.name), `#/site/${id}/log`)}
+      <main>
+        <div class="chips"><button class="chip" data-of="open" aria-pressed="${openFilter === 'open'}">Offen <span class="n">${n('open')}</span></button><button class="chip" data-of="done" aria-pressed="${openFilter === 'done'}">Erledigt <span class="n">${n('done')}</span></button><button class="chip" data-of="all" aria-pressed="${openFilter === 'all'}">Alle <span class="n">${all.length}</span></button></div>
+        ${list.length ? `<section class="card" style="gap:0">${list.map((e) => openRow(e, false)).join('')}</section>` : `<p class="help">${openFilter === 'open' ? 'Nichts offen. 👍' : 'Keine Einträge.'}</p>`}
+        <p class="help">Abhaken trägt den Punkt mit Datum und Uhrzeit als erledigt ins Protokoll ein. Antippen zum Bearbeiten.</p>
+        <div style="height:70px"></div>
+      </main>
+      <button class="fab" data-act="log-new" data-kind="open">＋ Offener Punkt</button>`;
+  }
+
+  function viewReport(id) {
+    const site = state.sites.find((s) => s.id === id);
+    if (!site) { location.hash = '#/'; return; }
+    const mats = materialSummary();
+    const opt = ls.get('pdfopt', { photos: true, material: true, open: true, internal: false });
+    $app.innerHTML = `${header('Material & Bericht', esc(site.name), `#/site/${id}/log`)}
+      <main>
+        <section class="card">
+          <div class="row"><span class="lbl">Verbautes Material</span><span class="help">${logEntries.filter((e) => e.kind === 'mat').length} Einträge</span></div>
+          ${mats.length ? `<table class="mt">${mats.map((m) => `<tr><td>${esc(m.text)}${m.serials.length ? `<div class="sn">SN ${esc(m.serials.join(', '))}</div>` : ''}</td><td class="q">${esc(fmtQty(m.qty, m.unit) || '–')}</td></tr>`).join('')}</table>` : '<p class="help" style="margin:0">Noch kein Material eingetragen.</p>'}
+          <button class="btn" data-act="log-new" data-kind="mat">＋ Material eintragen</button>
+        </section>
+        <section class="card">
+          <span class="lbl">Bauprotokoll als PDF</span>
+          <label class="chk"><input type="checkbox" data-pdf="photos" ${opt.photos ? 'checked' : ''}> Verlauf mit Fotos</label>
+          <label class="chk"><input type="checkbox" data-pdf="material" ${opt.material ? 'checked' : ''}> Materialliste</label>
+          <label class="chk"><input type="checkbox" data-pdf="open" ${opt.open ? 'checked' : ''}> Offene Punkte</label>
+          <label class="chk"><input type="checkbox" data-pdf="internal" ${opt.internal ? 'checked' : ''}> Interne Einträge</label>
+          <button class="btn blue big" data-act="log-pdf">PDF erstellen</button>
+          <p class="help" style="margin:0">Das PDF wird zusätzlich im Ordner der Baustelle auf dem FTP abgelegt. Dort liegt außerdem immer aktuell „Bauprotokoll.txt“.</p>
+        </section>
+        <section class="card">
+          <span class="lbl">Beobachter</span>
+          <p class="help" style="margin:0">Link zum Ansehen ohne Login: Fotos und Bauprotokoll – ohne interne Einträge und ohne Namen.</p>
+          <button class="btn primary" data-act="share-log">Beobachter-Link erstellen / verwalten</button>
+        </section>
+        <section class="card"><details class="hist" id="hist"><summary>Änderungsverlauf</summary><div id="histList" class="help">wird geladen …</div></details></section>
+      </main>`;
+    document.getElementById('hist').addEventListener('toggle', async (ev) => {
+      if (!ev.target.open) return;
+      try {
+        const h = await api(`sites/${id}/log/history`);
+        document.getElementById('histList').innerHTML = h.length ? h.map((x) => `<div class="hrow">${esc(fmtTs(x.at))} · ${esc(x.by || '')} · <b>${esc(x.action)}</b>: ${esc(x.text || '')}</div>`).join('') : 'Noch keine Änderungen.';
+      } catch (e) { document.getElementById('histList').textContent = e.message; }
+    });
+  }
+
+  /** Recently used materials (device), newest first */
+  const recentMats = () => ls.get('recentmat', []);
+  function rememberMat(text, unit) {
+    const r = recentMats().filter((x) => x[0].toLowerCase() !== text.toLowerCase());
+    ls.set('recentmat', [[text, unit], ...r].slice(0, 16));
+  }
+  const catalog = () => (window.MATERIAL || []);
+  function searchMat(term) {
+    const words = term.toLowerCase().replace(/[×x*]/g, 'x').split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const norm = (s) => s.toLowerCase().replace(/[×x*]/g, 'x');
+    const all = [...recentMats(), ...catalog().flatMap((g) => g.items.map((it) => [...it, g.group]))];
+    const seen = new Set();
+    return all.filter((it) => { const h = norm(it[0] + ' ' + (it[2] || '')); const k = it[0].toLowerCase(); if (seen.has(k) || !words.every((w) => h.includes(w))) return false; seen.add(k); return true; }).slice(0, 12);
+  }
+
+  function entrySheet(siteId, entry, defKind) {
+    const isNew = !entry;
+    const e = entry ? { ...entry, photoIds: [...(entry.photoIds || [])] } : { kind: defKind || ls.get('lastkind', 'work'), text: '', qty: '', unit: 'Stk', serial: '', assignee: '', due: '', note: '', photoIds: [], internal: (defKind || '') === 'note' };
+    let group = null;
+    const d = document.createElement('dialog');
+    d.className = 'sheet';
+    document.body.appendChild(d);
+    const recentPhotos = () => {
+      const cut = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+      const queued = queueItems.filter((x) => x.siteId === siteId).map((x) => ({ id: x.id, queued: true }));
+      const recent = photos.filter((p) => p.day >= cut).slice(-30).reverse();
+      const linked = photos.filter((p) => e.photoIds.includes(p.id) && !recent.includes(p));
+      return [...queued, ...recent, ...linked];
+    };
+    const label = { work: 'Was wurde gemacht? *', mat: 'Material *', open: 'Was ist noch offen? *', note: 'Notiz / Problem *' };
+    const ph = { work: 'z. B. Außeneinheit montiert, Kernbohrung gesetzt', mat: 'Artikel suchen, z. B. NYM 5x2,5 oder FI', open: 'z. B. Elektroanschluss Außeneinheit', note: 'z. B. Kunde wünscht Sockel höher' };
+    function suggHtml() {
+      if (e.kind !== 'mat') return '';
+      const term = (d.querySelector('#leText') || {}).value || '';
+      const hits = term.trim().length >= 2 ? searchMat(term) : [];
+      const groups = catalog().map((g) => g.group);
+      const items = group === '__recent' ? recentMats() : group ? (catalog().find((g) => g.group === group) || { items: [] }).items : [];
+      return `${hits.length ? `<div class="sugg">${hits.map((it) => `<button type="button" class="it" data-mat="${esc(it[0])}" data-unit="${esc(it[1])}">${esc(it[0])}</button>`).join('')}</div>` : ''}
+        <div class="f"><div class="lbl" style="margin-bottom:4px">Schnellauswahl – wischen für mehr</div><div class="sugg scroll">
+          ${recentMats().length ? `<button type="button" class="grp" data-grp="__recent" aria-pressed="${group === '__recent'}">Zuletzt verwendet</button>` : ''}
+          ${groups.map((g) => `<button type="button" class="grp" data-grp="${esc(g)}" aria-pressed="${group === g}">${esc(g)}</button>`).join('')}</div></div>
+        ${items.length ? `<div class="sugg">${items.map((it) => `<button type="button" class="it" data-mat="${esc(it[0])}" data-unit="${esc(it[1])}">${esc(it[0])}</button>`).join('')}</div>` : ''}`;
+    }
+    function draw() {
+      const rp = recentPhotos();
+      d.innerHTML = `<form method="dialog" id="leForm">
+        <h2>${isNew ? 'Neuer Eintrag' : 'Eintrag bearbeiten'}</h2>
+        <div class="seg" role="group" aria-label="Art des Eintrags">${Object.entries(KINDS).map(([k, [ic, l]]) => `<button type="button" data-kind="${k}" aria-pressed="${e.kind === k}"><span class="ic ${k}">${ic}</span>${l}</button>`).join('')}</div>
+        <div class="field"><label for="leText">${label[e.kind]}</label><input id="leText" value="${esc(e.text)}" placeholder="${esc(ph[e.kind])}" autocomplete="off" ${e.kind === 'mat' ? 'enterkeyhint="next"' : ''}></div>
+        <div id="leSugg" style="display:flex;flex-direction:column;gap:8px">${suggHtml()}</div>
+        ${e.kind === 'mat' ? `<div class="two"><div class="field"><label for="leQty">Menge</label><input id="leQty" inputmode="decimal" value="${esc(e.qty === null || e.qty === undefined ? '' : String(e.qty).replace('.', ','))}" placeholder="z. B. 12"></div>
+          <div class="field"><label for="leUnit">Einheit</label><select id="leUnit">${UNITS.map((u) => `<option ${u === (e.unit || 'Stk') ? 'selected' : ''}>${u}</option>`).join('')}</select></div></div>
+          <div class="field"><label for="leSerial">Seriennummer / Charge (optional)</label><input id="leSerial" value="${esc(e.serial || '')}" placeholder="vom Typenschild" autocapitalize="characters"></div>` : ''}
+        ${e.kind === 'open' ? `<div class="two"><div class="field"><label for="leWho">Zuständig</label><input id="leWho" list="leWhoList" value="${esc(e.assignee || '')}" placeholder="z. B. Elektriker"><datalist id="leWhoList">${[...new Set([...ASSIGNEES, ...logEntries.map((x) => x.assignee).filter(Boolean)])].map((a) => `<option value="${esc(a)}"></option>`).join('')}</datalist></div>
+          <div class="field"><label for="leDue">Bis wann</label><input id="leDue" type="date" value="${esc(e.due || '')}"></div></div>
+          ${!isNew ? `<label class="chk"><input type="checkbox" id="leDone" ${e.doneAt ? 'checked' : ''}> Erledigt${e.doneAt ? ` (${esc(fmtTs(e.doneAt))})` : ''}</label>` : ''}` : ''}
+        <div class="field"><label for="leNote">Bemerkung</label><textarea id="leNote" placeholder="optional">${esc(e.note || '')}</textarea></div>
+        <div class="field"><span class="lbl">Fotos verknüpfen</span><div class="pick">
+          ${rp.map((p) => `<button type="button" data-lp="${p.id}" aria-pressed="${e.photoIds.includes(p.id)}" aria-label="Foto verknüpfen">${p.queued ? (previewUrls.has(p.id) ? `<img src="${previewUrls.get(p.id)}" alt="">` : 'wartet') : /\.pdf$/i.test(p.path) ? 'PDF' : `<img src="${photoUrl(p.id, '&thumb=1')}" alt="" loading="lazy">`}</button>`).join('')}
+          <button type="button" class="add" data-lcam="camera">${icon('camera', 20)}Foto</button><button type="button" class="add" data-lcam="gallery">${icon('image', 20)}Galerie</button></div>
+          <span class="help">Neue Fotos landen auch im Reiter „Fotos“${e.kind === 'open' ? ' (Kategorie Mängel)' : ''}.</span></div>
+        <label class="chk"><input type="checkbox" id="leInt" ${e.internal ? 'checked' : ''}> Nur intern – nicht für Beobachter${e.kind !== 'note' ? '' : ' (empfohlen für Notizen)'}</label>
+        <div class="actions">${isNew ? '<button class="btn" value="cancel" formnovalidate>Abbrechen</button>' : '<button type="button" class="btn danger" data-le="remove">Löschen</button>'}<button class="btn primary" value="ok">${isNew ? 'Eintragen' : 'Speichern'}</button></div>
+        ${!isNew ? `<p class="help" style="margin:0">Angelegt ${esc(fmtTs(e.at))}${e.createdBy ? ' von ' + esc(e.createdBy) : ''}${e.updatedAt && e.updatedAt !== e.createdAt ? ' · geändert ' + esc(fmtTs(e.updatedAt)) : ''}</p>` : '<p class="help" style="margin:0;text-align:center">Datum, Uhrzeit und Name werden automatisch gesetzt · funktioniert auch ohne Netz</p>'}
+      </form>`;
+      const t = d.querySelector('#leText');
+      t.addEventListener('input', () => {
+        e.text = t.value;
+        d.querySelector('#leSugg').innerHTML = suggHtml();
+        // typed an article that is known: take its usual unit
+        const known = e.kind === 'mat' && [...recentMats(), ...catalog().flatMap((g) => g.items)].find((it) => it[0].toLowerCase() === t.value.trim().toLowerCase());
+        const u = d.querySelector('#leUnit');
+        if (known && u) { u.value = known[1]; e.unit = known[1]; }
+      });
+    }
+    const collect = () => {
+      const v = (sel) => { const x = d.querySelector(sel); return x ? x.value : undefined; };
+      e.text = v('#leText') ?? e.text;
+      if (e.kind === 'mat') { e.qty = v('#leQty'); e.unit = v('#leUnit'); e.serial = v('#leSerial'); }
+      if (e.kind === 'open') { e.assignee = v('#leWho'); e.due = v('#leDue'); }
+      e.note = v('#leNote') ?? e.note;
+      e.internal = d.querySelector('#leInt').checked;
+    };
+    d.addEventListener('click', (ev) => {
+      const k = ev.target.closest('[data-kind]');
+      if (k) { collect(); if (e.kind !== k.dataset.kind) { e.kind = k.dataset.kind; if (isNew && e.kind === 'note') e.internal = true; } draw(); d.querySelector('#leText').focus(); return; }
+      const g = ev.target.closest('[data-grp]');
+      if (g) { collect(); group = group === g.dataset.grp ? null : g.dataset.grp; d.querySelector('#leSugg').innerHTML = suggHtml(); return; }
+      const m = ev.target.closest('[data-mat]');
+      if (m) {
+        collect(); e.text = m.dataset.mat; e.unit = m.dataset.unit; group = null; draw();
+        const qn = d.querySelector('#leQty'); qn.focus(); return;
+      }
+      const lp = ev.target.closest('[data-lp]');
+      if (lp) { const id = lp.dataset.lp; e.photoIds = e.photoIds.includes(id) ? e.photoIds.filter((x) => x !== id) : [...e.photoIds, id]; lp.setAttribute('aria-pressed', e.photoIds.includes(id)); return; }
+      const cam = ev.target.closest('[data-lcam]');
+      if (cam) {
+        collect();
+        const cat = { work: ls.get('cat-' + siteId, 'vorher'), mat: 'sonstiges', open: 'maengel', note: 'sonstiges' }[e.kind];
+        pick(siteId, cam.dataset.lcam, { category: cat, note: e.text ? e.text.slice(0, 200) : '', onAdded: (ids) => { e.photoIds = [...e.photoIds, ...ids]; draw(); } });
+        return;
+      }
+      const rm = ev.target.closest('[data-le="remove"]');
+      if (rm) {
+        if (!confirm('Eintrag löschen? Er verschwindet aus dem Protokoll, bleibt aber im Änderungsverlauf nachvollziehbar.')) return;
+        logRemove(siteId, entry.id); d.close('removed'); toast('Eintrag gelöscht');
+      }
+    });
+    d.addEventListener('close', () => {
+      if (d.returnValue === 'ok') {
+        collect();
+        if (!e.text.trim()) { toast('Bitte eintragen, was gemacht wurde bzw. offen ist'); d.returnValue = ''; d.showModal(); d.querySelector('#leText').focus(); return; }
+        const body = bodyOf(e);
+        body.qty = e.kind === 'mat' && String(e.qty || '').trim() !== '' ? Number(String(e.qty).replace(',', '.')) : null;
+        if (body.qty !== null && !Number.isFinite(body.qty)) body.qty = null;
+        if (e.kind === 'open' && !isNew) { const dn = d.querySelector('#leDone'); if (dn) { body.done = dn.checked; body.doneAt = new Date().toISOString(); } }
+        if (isNew) body.at = new Date().toISOString();
+        if (e.kind === 'mat') rememberMat(e.text.trim(), e.unit || 'Stk');
+        ls.set('lastkind', e.kind);
+        logSave(siteId, isNew ? uid() : entry.id, body);
+        toast(isNew ? 'Eingetragen' : 'Gespeichert');
+      }
+      d.remove();
+      render();
+    });
+    draw();
+    d.showModal();
+    if (isNew) setTimeout(() => d.querySelector('#leText').focus(), 50);
+  }
+
+  function tick(siteId, id, done) {
+    const e = logEntries.find((x) => x.id === id);
+    if (!e) return;
+    logSave(siteId, id, { ...bodyOf(e), done, doneAt: new Date().toISOString() });
+    toast(done ? 'Erledigt – im Protokoll eingetragen' : 'Wieder offen');
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  }
+
   // ---------------------------------------------------------------- routing & events
   let lastSite = null;
   async function render() {
     if (!state.user) return viewLogin();
-    const m = location.hash.match(/^#\/site\/([a-f0-9]+)$/);
+    const m = location.hash.match(/^#\/site\/([a-f0-9]+)(?:\/(log)(?:\/(open|report))?)?$/);
     if (m) {
-      if (lastSite !== m[1]) { lastSite = m[1]; filter = 'alle'; selecting = false; selected.clear(); photos = []; viewSite(m[1]); photos = await api(`sites/${m[1]}/photos`).catch(() => []); }
-      return viewSite(m[1]);
+      const view = () => (m[2] ? (m[3] === 'open' ? viewOpen(m[1]) : m[3] === 'report' ? viewReport(m[1]) : viewLog(m[1])) : viewSite(m[1]));
+      if (lastSite !== m[1]) {
+        lastSite = m[1]; filter = 'alle'; selecting = false; selected.clear(); photos = [];
+        if (logSite !== m[1]) { logSite = m[1]; logEntries = []; logLoaded = false; }
+        view();
+        [photos] = await Promise.all([api(`sites/${m[1]}/photos`).catch(() => []), loadLog(m[1])]);
+        if (lastSite !== m[1]) return;
+      } else if (m[2] && !logLoaded) await loadLog(m[1]);
+      if (document.querySelector('dialog[open]') && m[2]) return; // keep the open form intact
+      return view();
     }
     lastSite = null;
     selecting = false; selected.clear();
@@ -834,11 +1245,24 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       if (selecting) { toggleSel(ph.dataset.photo); return; }
       return openPhoto(ph.dataset.photo);
     }
+    const lph = e.target.closest('[data-logphoto]');
+    if (lph) { const ent = logEntries.find((x) => (x.photoIds || []).includes(lph.dataset.logphoto)); return openPhoto(lph.dataset.logphoto, ent ? ent.photoIds : null); }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { const ent = logEntries.find((x) => x.id === ed.dataset.edit); if (ent) entrySheet(location.hash.split('/')[2], ent); return; }
+    const of = e.target.closest('[data-of]');
+    if (of) { openFilter = of.dataset.of; if (of.tagName === 'BUTTON') render(); return; }
     const f = e.target.closest('[data-filter]'); if (f) { filter = f.dataset.filter; return viewSite(location.hash.split('/')[2]); }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'new-site') siteSheet(null);
     else if (a === 'share') shareSheet(location.hash.split('/')[2]);
+    else if (a === 'share-log') shareSheet(location.hash.split('/')[2], true);
+    else if (a === 'log-new') entrySheet(location.hash.split('/')[2], null, b.dataset.kind);
+    else if (a === 'log-pdf') {
+      const o = {}; document.querySelectorAll('[data-pdf]').forEach((x) => (o[x.dataset.pdf] = x.checked));
+      ls.set('pdfopt', o);
+      window.open(`api.php?p=sites/${location.hash.split('/')[2]}/log.pdf&${Object.entries(o).map(([k, v]) => `${k}=${v ? 1 : 0}`).join('&')}`, '_blank');
+    }
     else if (a === 'quality') qualitySheet();
     else if (a === 'q-pause') { ls.set('paused', true); progress = 'Upload pausiert'; viewQueue(); }
     else if (a === 'q-resume') { ls.set('paused', false); progress = ''; viewQueue(); processQueue(); }
@@ -867,6 +1291,11 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     else if (a === 'edit-site') siteSheet(state.sites.find((s) => s.id === location.hash.split('/')[2]));
     else if (a === 'pick') pick(location.hash.split('/')[2], b.dataset.src);
     else if (a === 'arch') { showArchived = b.dataset.v === '1'; viewSites(); }
+  });
+
+  $app.addEventListener('change', (e) => {
+    const t = e.target.closest('[data-tick]');
+    if (t) tick(location.hash.split('/')[2], t.dataset.tick, t.checked);
   });
 
   function toggleSel(id) {
@@ -912,6 +1341,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     render();
     prepareQueue(); // photos selected before the page was left are prepared now
     processQueue();
+    flushLog();
   }
   boot();
 })();

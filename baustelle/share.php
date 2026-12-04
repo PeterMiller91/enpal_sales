@@ -50,10 +50,20 @@ try {
             'id' => $p['id'], 'category' => $p['category'], 'day' => $p['day'], 'takenAt' => $p['takenAt'],
             'pdf' => (bool)preg_match('/\.pdf$/i', $p['path']), 'name' => basename($p['path']),
         ], array_values(array_filter($sp->photos($site['id']), fn($p) => $only === null || in_array($p['id'], $only, true))));
+        $log = null;
+        if ($ctx['share']['showLog']) {
+            // observers never see internal entries, notes marked internal or who entered something
+            $visible = array_column($photos, 'id');
+            $log = array_map(fn($e) => [
+                'id' => $e['id'], 'kind' => $e['kind'], 'text' => $e['text'], 'qty' => $e['qty'], 'unit' => $e['unit'], 'serial' => $e['serial'],
+                'assignee' => $e['assignee'], 'due' => $e['due'], 'note' => $e['note'], 'at' => $e['at'], 'doneAt' => $e['doneAt'],
+                'photoIds' => array_values(array_intersect($e['photoIds'], $visible)),
+            ], array_values(array_filter($sp->logEntries($site['id']), fn($e) => !$e['internal'])));
+        }
         json_out([
             'site' => ['name' => $site['name'], 'address' => $site['address'] ?? ''],
             'expiresAt' => $ctx['share']['expiresAt'], 'categories' => SitePhotos::CATEGORIES, 'photos' => $photos,
-            'zip' => class_exists('ZipArchive'),
+            'zip' => class_exists('ZipArchive'), 'log' => $log,
         ]);
     }
     if (in_array($parts[0] ?? '', ['thumb', 'photo'], true) && isset($parts[1]) && preg_match(ID_RE, $parts[1])) {
@@ -128,6 +138,21 @@ main { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; display: flex;
 .ph { aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: var(--accent-soft); border: 0; padding: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--accent); }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .help { font-size: 12px; color: var(--muted); }
+header .tabs { max-width: 960px; margin: 8px auto -14px; display: flex; }
+header .tabs button { flex: 1; border: 0; background: none; color: #C9D6EE; font-weight: 700; font-size: 15px; padding: 10px 0; border-bottom: 3px solid transparent; margin-bottom: -3px; }
+header .tabs button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--yellow); }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kpi { border-radius: 10px; padding: 8px; text-align: center; } .kpi b { display: block; font-size: 22px; line-height: 1.1; } .kpi span { font-size: 12px; font-weight: 600; }
+.kpi.ok { background: #E2F3E8; color: #17703A; } .kpi.open { background: #FDEBDD; color: #8A3A06; } .kpi.mat { background: #FFF6CC; color: #6B5600; }
+.lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ent { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #EEF2F0; } .ent:first-of-type { border-top: 0; }
+.ent .ic { width: 28px; height: 28px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; }
+.ic.work, .ic.done { background: #E2F3E8; color: #17703A; } .ic.mat { background: var(--yellow); color: var(--accent); } .ic.open { background: #FDEBDD; color: #B45309; } .ic.note { background: var(--accent-soft); color: var(--accent); }
+.ent .t { font-weight: 600; } .ent .m { font-size: 12px; color: var(--muted); } .ent .grow { flex: 1; min-width: 0; }
+.ent .thumbs { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; } .ent .thumbs button { width: 56px; height: 56px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--accent-soft); }
+.ent .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt { width: 100%; border-collapse: collapse; font-size: 14px; } .mt td { padding: 7px 0; border-top: 1px solid #EEF2F0; vertical-align: top; } .mt td.q { text-align: right; font-weight: 700; white-space: nowrap; padding-left: 10px; }
+.sn { font-size: 12px; color: var(--muted); }
 #lb { position: fixed; inset: 0; z-index: 30; background: #0B1220; color: #fff; display: flex; flex-direction: column; }
 #lb .top { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; }
 #lb .top button, #lb .top a { color: #fff; background: none; border: 0; min-height: 44px; min-width: 44px; font-weight: 600; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
@@ -139,7 +164,8 @@ main { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; display: flex;
 </style>
 </head>
 <body>
-<header><div class="in"><span class="kicker">Baustellen-Fotos · Nur ansehen</span><h1><?= $name ?></h1><?= $address !== '' ? "<p class=\"sub\">$address</p>" : '' ?></div></header>
+<header><div class="in"><span class="kicker">Baustelle · Nur ansehen</span><h1><?= $name ?></h1><?= $address !== '' ? "<p class=\"sub\">$address</p>" : '' ?></div>
+<div class="tabs" id="tabs" hidden><button data-tab="fotos" aria-pressed="true">Fotos</button><button data-tab="log" aria-pressed="false">Bauprotokoll</button></div></header>
 <main id="main"><p class="help">Fotos werden geladen …</p></main>
 <script>
 (function () {
@@ -150,9 +176,43 @@ main { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; display: flex;
   const fmtDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
   const fmtTs = (iso) => (iso ? new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
   const $main = document.getElementById('main');
-  let data, filter = 'alle';
+  let data, filter = 'alle', tab = 'fotos';
+  const KIND = { work: ['✓', 'Arbeit erledigt'], mat: ['▣', 'Material verbaut'], open: ['!', 'Offener Punkt'], note: ['i', 'Notiz'], done: ['✓', 'Erledigt'] };
+  const fmtQty = (q, u) => (q === null || q === undefined ? '' : `${String(Math.round(q * 100) / 100).replace('.', ',')} ${u || ''}`.trim());
+  const fmtTime = (iso) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  function renderLog() {
+    const log = data.log;
+    const open = log.filter((e) => e.kind === 'open' && !e.doneAt);
+    const done = log.filter((e) => e.kind === 'work' || (e.kind === 'open' && e.doneAt)).length;
+    const mats = {};
+    log.filter((e) => e.kind === 'mat').forEach((e) => {
+      const k = e.text.toLowerCase() + '|' + e.unit;
+      mats[k] = mats[k] || { text: e.text, unit: e.unit, qty: null, serials: [] };
+      if (e.qty !== null) mats[k].qty = (mats[k].qty || 0) + e.qty;
+      if (e.serial) mats[k].serials.push(e.serial);
+    });
+    const events = [];
+    log.forEach((e) => { events.push({ at: e.at, e, done: false }); if (e.doneAt) events.push({ at: e.doneAt, e, done: true }); });
+    events.sort((a, b) => b.at.localeCompare(a.at));
+    const days = [...new Set(events.map((x) => localDay(x.at)))];
+    const thumbs = (ids) => (ids.length ? `<div class="thumbs">${ids.map((id) => `<button data-id="${id}" aria-label="Foto öffnen"><img src="${url('thumb/' + id)}" alt="" loading="lazy"></button>`).join('')}</div>` : '');
+    $main.innerHTML = `
+      <div class="card"><div class="kpis"><div class="kpi ok"><b>${done}</b><span>erledigt</span></div><div class="kpi open"><b>${open.length}</b><span>offen</span></div><div class="kpi mat"><b>${Object.keys(mats).length}</b><span>Material</span></div></div></div>
+      ${open.length ? `<div class="card"><span class="lbl">Offen · ${open.length}</span>${open.map((e) => `<div class="ent"><span class="ic open">!</span><div class="grow"><div class="t">${esc(e.text)}</div>
+        <div class="m">${esc([e.assignee, e.due ? 'bis ' + new Date(e.due + 'T12:00:00').toLocaleDateString('de-DE') : ''].filter(Boolean).join(' · '))}</div></div></div>`).join('')}</div>` : ''}
+      ${Object.keys(mats).length ? `<div class="card"><span class="lbl">Verbautes Material</span><table class="mt">${Object.values(mats).sort((a, b) => a.text.localeCompare(b.text, 'de')).map((m) => `<tr><td>${esc(m.text)}${m.serials.length ? `<div class="sn">SN ${esc(m.serials.join(', '))}</div>` : ''}</td><td class="q">${esc(fmtQty(m.qty, m.unit))}</td></tr>`).join('')}</table></div>` : ''}
+      ${days.map((d) => `<section class="card"><div class="day"><h2>${esc(fmtDay(d))}</h2></div>
+        ${events.filter((x) => localDay(x.at) === d).map(({ at, e, done }) => { const k = done ? 'done' : e.kind; return `<div class="ent"><span class="ic ${k}">${KIND[k][0]}</span><div class="grow">
+          <div class="t">${done ? 'Erledigt: ' : ''}${esc(e.text)}${!done && e.kind === 'mat' && e.qty !== null ? ' – ' + esc(fmtQty(e.qty, e.unit)) : ''}</div>
+          <div class="m">${esc([fmtTime(at), KIND[k][1], !done && e.serial ? 'SN ' + e.serial : '', !done && e.kind === 'open' ? e.assignee : ''].filter(Boolean).join(' · '))}</div>
+          ${!done && e.note ? `<div class="m" style="color:var(--text)">${esc(e.note)}</div>` : ''}${done ? '' : thumbs(e.photoIds)}</div></div>`; }).join('')}</section>`).join('') || '<p class="help">Noch keine Einträge im Bauprotokoll.</p>'}
+      <p class="help">Schreibgeschützte Ansicht. Bitte geben Sie den Link nicht weiter.</p>`;
+  }
 
   function render() {
+    if (tab === 'log' && data.log) return renderLog();
     const cats = data.categories;
     const counts = {};
     data.photos.forEach((p) => (counts[p.category] = (counts[p.category] || 0) + 1));
@@ -173,7 +233,7 @@ main { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; display: flex;
   }
 
   function open(id) {
-    const list = data.photos.filter((p) => filter === 'alle' || p.category === filter);
+    const list = tab === 'log' ? data.photos : data.photos.filter((p) => filter === 'alle' || p.category === filter);
     let i = list.findIndex((p) => p.id === id);
     const lb = document.createElement('div');
     lb.id = 'lb'; lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true');
@@ -201,7 +261,13 @@ main { max-width: 960px; margin: 0 auto; padding: 14px 16px 32px; display: flex;
   });
   fetch(url('data')).then((r) => r.json().then((d) => ({ ok: r.ok, d }))).then(({ ok, d }) => {
     if (!ok) { $main.innerHTML = `<div class="card">${esc(d.error || 'Link nicht verfügbar')}</div>`; return; }
-    data = d; render();
+    data = d;
+    if (d.log) {
+      const tabs = document.getElementById('tabs');
+      tabs.hidden = false;
+      tabs.onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; [...tabs.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); render(); };
+    }
+    render();
   }).catch(() => ($main.innerHTML = '<div class="card">Die Fotos konnten nicht geladen werden.</div>'));
 })();
 </script>
