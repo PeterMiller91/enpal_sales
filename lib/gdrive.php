@@ -63,7 +63,7 @@ final class GDrive
     public function sources(): array
     {
         $s = json_decode((string)$this->get('sources'), true);
-        return is_array($s) ? array_values(array_intersect($s, array_keys(self::SOURCES))) : ['baustellen'];
+        return is_array($s) ? array_values(array_intersect($s, array_keys(self::SOURCES))) : ['baustellen', 'kunden'];
     }
 
     public function setup(array $b): void

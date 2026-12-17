@@ -1321,9 +1321,9 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
         </section>
         <section class="card"><span class="lbl">Was soll nach Drive?</span>
           <label class="chk"><input type="checkbox" data-gdsrc="baustellen" ${d.sources.includes('baustellen') ? 'checked' : ''}> Baustellen-Fotos (inkl. Bauprotokoll)</label>
-          <label class="chk"><input type="checkbox" data-gdsrc="kunden" ${d.sources.includes('kunden') ? 'checked' : ''}> Kundenordner vom Baubarkeits-Check</label>
+          <label class="chk"><input type="checkbox" data-gdsrc="kunden" ${d.sources.includes('kunden') ? 'checked' : ''}> Enpal-Kunden vom Baubarkeits-Check (Heizkörper, Zählerschrank, Heizraum, Weg, Hausseiten, Unterlagen, Kunden-Uploads, Bericht)</label>
           <div class="field"><label for="gdFolder">Hauptordner in Google Drive</label><input id="gdFolder" value="${esc(d.folderName)}"></div>
-          <p class="help" style="margin:0">Struktur in Drive: <b>${esc(d.folderName)}/Baustellen/&lt;Baustelle&gt;/&lt;Datum&gt;/&lt;Kategorie&gt;/</b> – genau wie auf dem Server. Was auf dem Server entfernt wird, kommt in Drive in den Papierkorb.</p>
+          <p class="help" style="margin:0">Struktur in Drive: <b>${esc(d.folderName)}/Baustellen/&lt;Baustelle&gt;/&lt;Datum&gt;/&lt;Kategorie&gt;/</b> und <b>${esc(d.folderName)}/Kunden/&lt;Kundennr_Name&gt;/&lt;Datum&gt;/</b> – genau wie auf dem Server. Was auf dem Server entfernt wird, kommt in Drive in den Papierkorb.</p>
           <label class="chk"><input type="checkbox" id="gdAuto" ${d.auto ? 'checked' : ''}> Nach jedem Foto-Upload automatisch übertragen</label>
           <button class="btn" data-act="gd-opts">Einstellungen speichern</button>
         </section>
