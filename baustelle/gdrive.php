@@ -25,7 +25,10 @@ $route = (string)($_GET['p'] ?? '');
 function redirect_uri(): string
 {
     $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/baustelle/gdrive.php')), '/');
-    return (is_https() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . "$dir/gdrive.php";
+    $host = strtolower(preg_replace('/:443$/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
+    // Google compares letter by letter: always https on the real domain (only local tests use http)
+    $local = (bool)preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/', $host);
+    return ($local && !is_https() ? 'http' : 'https') . "://$host$dir/gdrive.php";
 }
 
 // ---------------------------------------------------------------- scheduled task (no login, secret key)
