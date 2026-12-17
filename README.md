@@ -133,6 +133,19 @@ Fotos von Baustellen geordnet hochladen, gleiche Anmeldung wie die Bau-App; alle
   PDF „Bauprotokoll_<Baustelle>.pdf“ und immer aktuell `Bauprotokoll.txt` im Ordner der Baustelle.
   Beobachter-Links können das Protokoll mitzeigen (ohne interne Einträge und Namen).
 
+### Google Drive (`/baustelle/#/drive`, Knopf „Drive“)
+
+Spiegelt die Ordner vom Server mit gleicher Struktur nach Google Drive: `<Hauptordner>/Baustellen/<Baustelle>/<Datum>/<Kategorie>/…`,
+optional auch `<Hauptordner>/Kunden/…` (Baubarkeits-Check). Nur neue/geänderte Dateien werden übertragen, auf dem Server
+entfernte kommen in Drive in den Papierkorb; `_entfernt/` und interne Ordner werden nicht kopiert.
+
+- Einrichtung einmalig in der App (Schritt-für-Schritt-Anleitung): Google-Cloud-Projekt, Drive API aktivieren,
+  OAuth-Client „Webanwendung“ mit Weiterleitungs-URI `https://<domain>/baustelle/gdrive.php`, App „In Produktion“ setzen,
+  Client-ID und -Schlüssel in der App eintragen, „Mit Google verbinden“. Zugriff nur auf selbst angelegte Dateien (`drive.file`).
+- Abgleich per Knopf (läuft in Etappen, setzt nach Abbruch fort), automatisch nach jedem Foto-Upload und optional stündlich
+  per Plesk „Geplante Aufgaben → URL abrufen“ mit der in der App angezeigten Adresse (`gdrive.php?cron=<Schlüssel>`).
+- Zugangsdaten und Zuordnung liegen in `daten/.gdrive/` (per `.htaccess` gesperrt). Benötigt die PHP-Erweiterung curl.
+
 ## Fahrtenbuch (`/fahrtenbuch`)
 
 Persönliches digitales Fahrtenbuch, gleiche Anmeldung wie die Bau-App, jeder Benutzer hat sein eigenes.

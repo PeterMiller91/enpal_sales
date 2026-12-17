@@ -164,6 +164,15 @@ input[type=range] { padding: 0; min-height: 32px; accent-color: var(--accent); b
 .mt .sn { font-size: 11px; color: var(--muted); font-family: ui-monospace, Menlo, monospace; }
 details.hist summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--accent); }
 .hrow { font-size: 12px; color: var(--muted); padding: 5px 0; border-top: 1px solid #EEF2F0; } .hrow b { color: var(--text); }
+/* Google Drive */
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.steps li::marker { font-weight: 800; color: var(--accent); }
+.steps b { color: var(--accent); }
+.copyrow { display: flex; gap: 6px; align-items: stretch; }
+.copyrow code { flex: 1; min-width: 0; background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 8px 10px; font-size: 12px; word-break: break-all; }
+.stat { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.stat b { font-variant-numeric: tabular-nums; }
+.ok-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #17703A; margin-right: 6px; }
 dialog.sheet { border: 0; border-radius: 16px 16px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); margin: auto auto 0; width: 100%; max-width: 640px; }
 dialog.sheet::backdrop { background: rgba(20, 32, 29, .45); }
 dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
@@ -300,6 +309,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
 
   async function processQueue(force = false) {
     if (uploading || !navigator.onLine || !state.user || state.user === 'offline') return;
+    const countBefore = doneCount;
     if (paused() && !force) { progress = 'Upload pausiert'; renderUploadStatus(); return; }
     uploading = true;
     try {
@@ -340,6 +350,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       setTimeout(processQueue, 20000);
     } finally {
       uploading = false;
+      if (doneCount > countBefore) driveAuto();
       await refreshQueue();
       const m = location.hash.match(/^#\/site\/([a-f0-9]+)/);
       if (m) { photos = await api(`sites/${m[1]}/photos`).catch(() => photos); }
@@ -545,7 +556,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     const list = state.sites.filter((s) => s.archived === showArchived && (!term || `${s.name} ${s.address} ${s.customer}`.toLowerCase().includes(term)));
     const archivedCount = state.sites.filter((s) => s.archived).length;
     const waiting = queueItems.length;
-    $app.innerHTML = `${header('Baustellen', `${state.sites.filter((s) => !s.archived).length} aktiv · Fotos & Bauprotokoll`, null, `${queueItems.length ? `<button data-go="#/queue">Warteschlange (${queueItems.length})</button>` : ''}<a href="../">Bau-App</a>`)}
+    $app.innerHTML = `${header('Baustellen', `${state.sites.filter((s) => !s.archived).length} aktiv · Fotos & Bauprotokoll`, null, `${queueItems.length ? `<button data-go="#/queue">Warteschlange (${queueItems.length})</button>` : ''}<button data-go="#/drive">Drive</button><a href="../">Bau-App</a>`)}
       <main>
         <button class="btn primary big" data-act="new-site">+ Neue Baustelle</button>
         ${waiting ? `<button class="hint warn" data-go="#/queue" style="border:0;text-align:left;cursor:pointer"><span data-upload-status>${esc(progress || `${waiting} Foto(s) warten auf Upload`)}</span> · Warteschlange ansehen</button>` : ''}
@@ -1214,6 +1225,140 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     const y = window.scrollY; render(); window.scrollTo(0, y);
   }
 
+  // ---------------------------------------------------------------- Google Drive
+  let drive = null;           // last status from the server
+  let driveSync = null;       // { uploaded, pending, total, error, running }
+  async function driveApi(route, body) {
+    const r = await fetch(`gdrive.php?p=${route}`, body === undefined ? { credentials: 'same-origin' } : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { status: r.status });
+    return d;
+  }
+  /** after photo uploads: copy them to Drive in the background (if connected and wanted) */
+  let driveAutoBusy = false;
+  async function driveAuto() {
+    if (driveAutoBusy || (driveSync && driveSync.running)) return;
+    driveAutoBusy = true;
+    try { for (let i = 0; i < 20; i++) { const r = await driveApi('step', { auto: true, seconds: 20 }); if (!r || r.done || r.skipped || r.connected === false || r.busy || !r.uploaded) break; } }
+    catch (_) { /* next time */ } finally { driveAutoBusy = false; }
+  }
+  async function runDriveSync() {
+    if (driveSync && driveSync.running) return;
+    driveSync = { uploaded: 0, trashed: 0, pending: drive ? drive.pending : 0, total: drive ? drive.total : 0, running: true, error: '' };
+    const upd = () => { if (location.hash.startsWith('#/drive')) viewDrive(); };
+    upd();
+    try {
+      for (;;) {
+        const r = await driveApi('step', { seconds: 20 });
+        if (r.connected === false) throw new Error('Google Drive ist nicht verbunden');
+        driveSync.uploaded += r.uploaded || 0; driveSync.trashed += r.trashed || 0;
+        driveSync.pending = r.pending; driveSync.total = r.total;
+        if (r.errors && r.errors.length) driveSync.error = r.errors.join('\n');
+        upd();
+        if (r.done) break;
+        if (r.busy) await new Promise((res) => setTimeout(res, 5000));
+        else if (!r.uploaded && !r.trashed) break; // nothing moved (errors): stop instead of looping
+      }
+    } catch (e) { driveSync.error = e.message; }
+    driveSync.running = false;
+    try { drive = await driveApi('status'); } catch (_) { /* keep */ }
+    if (!driveSync.error) toast('Google Drive ist auf dem neuesten Stand');
+    upd();
+  }
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Kopiert'); } catch (_) { prompt('Zum Kopieren:', t); } }
+
+  async function viewDrive() {
+    const msg = decodeURIComponent((location.hash.split('msg=')[1] || ''));
+    if (msg) { history.replaceState(null, '', '#/drive'); if (msg === 'ok') toast('Mit Google Drive verbunden', 3500); else toast(msg, 8000); }
+    if (!drive || msg) {
+      $app.innerHTML = `${header('Google Drive', 'Fotos mit gleicher Ordnerstruktur sichern', '#/')}<main><p class="help">Wird geladen …</p></main>`;
+      try { drive = await driveApi('status'); } catch (e) { $app.querySelector('main').innerHTML = `<div class="hint warn">${esc(e.message)}</div>`; return; }
+      if (msg === 'ok' && drive.connected && drive.pending) runDriveSync();
+    }
+    if (!location.hash.startsWith('#/drive')) return;
+    const d = drive;
+    const mbs = (n) => (n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' GB' : mb(n || 0));
+    let body;
+    if (!d.configured) {
+      body = `<section class="card"><b>Einmalige Einrichtung (ca. 10 Minuten)</b>
+        <p class="help" style="margin:0">Google verlangt dafür einen eigenen „Schlüssel“ für deine App. Den legst du einmal mit deinem Google-Konto an – am besten am Computer.</p>
+        <ol class="steps">
+          <li><a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener"><b>console.cloud.google.com</b></a> öffnen, mit dem Google-Konto anmelden, in dessen Drive die Fotos sollen, und ein <b>neues Projekt</b> „Bau-App“ anlegen.</li>
+          <li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener"><b>Google Drive API</b></a> öffnen und <b>Aktivieren</b> klicken.</li>
+          <li><a href="https://console.cloud.google.com/auth/branding" target="_blank" rel="noopener"><b>Google Auth Platform</b></a> → „Jetzt starten“: App-Name „Bau-App“, deine E-Mail, Zielgruppe <b>Extern</b>, fertigstellen.</li>
+          <li>Unter <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener"><b>Zielgruppe</b></a> auf <b>„App veröffentlichen“</b> klicken (Status „In Produktion“). Sonst endet der Zugang nach 7 Tagen. Eine Prüfung durch Google ist nicht nötig.</li>
+          <li>Unter <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener"><b>Clients</b></a> → „Client erstellen“: Typ <b>Webanwendung</b>, bei „Autorisierte Weiterleitungs-URIs“ diese Adresse eintragen:
+            <div class="copyrow" style="margin-top:6px"><code>${esc(d.redirectUri)}</code><button class="btn small" data-act="copy" data-text="${esc(d.redirectUri)}">Kopieren</button></div></li>
+          <li>Die angezeigte <b>Client-ID</b> und den <b>Clientschlüssel</b> hier einfügen:</li>
+        </ol>
+        <div class="field"><label for="gdId">Client-ID</label><input id="gdId" placeholder="…apps.googleusercontent.com" autocapitalize="none" autocomplete="off"></div>
+        <div class="field"><label for="gdSecret">Clientschlüssel</label><input id="gdSecret" placeholder="GOCSPX-…" autocapitalize="none" autocomplete="off"></div>
+        <button class="btn primary big" data-act="gd-save">Speichern</button></section>`;
+    } else if (!d.connected) {
+      body = `<section class="card"><b>Fast geschafft</b>
+        <p class="help" style="margin:0">Jetzt mit dem Google-Konto anmelden, in dessen Drive die Fotos sollen. Google zeigt dabei „Google hat diese App nicht überprüft“ – das ist bei deiner eigenen App normal: <b>Erweitert → Weiter zu Bau-App</b>.</p>
+        <a class="btn primary big" href="gdrive.php?p=connect">Mit Google verbinden</a>
+        ${d.lastError ? `<div class="hint warn">${esc(d.lastError)}</div>` : ''}</section>
+        <details class="card"><summary class="qlink" style="font-size:14px">Client-ID ändern</summary>
+          <div class="field"><label for="gdId">Client-ID</label><input id="gdId" value="${esc(d.clientId || '')}" autocapitalize="none"></div>
+          <div class="field"><label for="gdSecret">Clientschlüssel (leer = unverändert)</label><input id="gdSecret" autocapitalize="none"></div>
+          <div class="copyrow"><code>${esc(d.redirectUri)}</code><button class="btn small" data-act="copy" data-text="${esc(d.redirectUri)}">Kopieren</button></div>
+          <button class="btn" data-act="gd-save">Speichern</button></details>`;
+    } else {
+      const s = driveSync && (driveSync.running || driveSync.uploaded || driveSync.error) ? driveSync : null;
+      const total = (s ? s.total : d.total) || 0, pending = s ? s.pending : d.pending;
+      const pct = total ? Math.round(((total - pending) / total) * 100) : 100;
+      body = `<section class="card">
+          <div class="row"><span><span class="ok-dot"></span>Verbunden mit <b>${esc(d.email || 'Google')}</b></span>${d.rootLink ? `<a class="qlink" href="${esc(d.rootLink)}" target="_blank" rel="noopener">In Drive öffnen</a>` : ''}</div>
+          <div class="stat"><span>Dateien auf dem Server</span><b>${total}</b></div>
+          <div class="stat"><span>Schon in Google Drive</span><b>${total - pending}</b></div>
+          <div class="stat"><span>Noch zu übertragen</span><b>${pending}${!s && d.pendingBytes ? ' · ' + mbs(d.pendingBytes) : ''}</b></div>
+          <div class="bigbar"><span style="width:${pct}%"></span></div>
+          ${s && s.running ? `<div class="help">Wird übertragen … ${s.uploaded} Dateien in dieser Runde. Die Seite kann offen bleiben – oder später weitermachen, es geht dort weiter, wo es aufgehört hat.</div>` : ''}
+          ${s && s.error ? `<div class="hint warn" style="white-space:pre-wrap">${esc(s.error)}</div>` : !s && d.lastError ? `<div class="hint warn" style="white-space:pre-wrap">${esc(d.lastError)}</div>` : ''}
+          <button class="btn primary big" data-act="gd-sync" ${s && s.running ? 'disabled' : ''}>${s && s.running ? 'Synchronisiert …' : pending || d.toTrash ? 'Jetzt synchronisieren' : 'Alles aktuell – erneut prüfen'}</button>
+          ${d.lastRun ? `<div class="help">Zuletzt abgeglichen: ${esc(fmtTs(d.lastRun))}</div>` : ''}
+        </section>
+        <section class="card"><span class="lbl">Was soll nach Drive?</span>
+          <label class="chk"><input type="checkbox" data-gdsrc="baustellen" ${d.sources.includes('baustellen') ? 'checked' : ''}> Baustellen-Fotos (inkl. Bauprotokoll)</label>
+          <label class="chk"><input type="checkbox" data-gdsrc="kunden" ${d.sources.includes('kunden') ? 'checked' : ''}> Kundenordner vom Baubarkeits-Check</label>
+          <div class="field"><label for="gdFolder">Hauptordner in Google Drive</label><input id="gdFolder" value="${esc(d.folderName)}"></div>
+          <p class="help" style="margin:0">Struktur in Drive: <b>${esc(d.folderName)}/Baustellen/&lt;Baustelle&gt;/&lt;Datum&gt;/&lt;Kategorie&gt;/</b> – genau wie auf dem Server. Was auf dem Server entfernt wird, kommt in Drive in den Papierkorb.</p>
+          <label class="chk"><input type="checkbox" id="gdAuto" ${d.auto ? 'checked' : ''}> Nach jedem Foto-Upload automatisch übertragen</label>
+          <button class="btn" data-act="gd-opts">Einstellungen speichern</button>
+        </section>
+        <section class="card"><span class="lbl">Auch wenn die App geschlossen ist (optional)</span>
+          <p class="help" style="margin:0">In Plesk: <b>Websites &amp; Domains → Geplante Aufgaben → Aufgabe hinzufügen</b> → Aufgabentyp <b>„URL abrufen“</b>, diese Adresse eintragen, Ausführen <b>Stündlich</b>.</p>
+          <div class="copyrow"><code>${esc(d.cronUrl)}</code><button class="btn small" data-act="copy" data-text="${esc(d.cronUrl)}">Kopieren</button></div>
+          <p class="help" style="margin:0">Die Adresse enthält einen geheimen Schlüssel – nicht weitergeben.</p>
+        </section>
+        <button class="btn danger" data-act="gd-disconnect">Verbindung zu Google trennen</button>`;
+    }
+    $app.innerHTML = `${header('Google Drive', 'Fotos mit gleicher Ordnerstruktur sichern', '#/')}<main>${body}</main>`;
+  }
+  $app.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b || !location.hash.startsWith('#/drive')) return;
+    const a = b.dataset.act;
+    try {
+      if (a === 'copy') copyText(b.dataset.text);
+      else if (a === 'gd-save') {
+        const id = document.getElementById('gdId').value.trim(), sec = document.getElementById('gdSecret').value.trim();
+        if (!id || (!drive.configured && !sec)) { toast('Bitte Client-ID und Clientschlüssel einfügen'); return; }
+        drive = await driveApi('setup', { clientId: id, clientSecret: sec });
+        toast('Gespeichert'); viewDrive();
+      } else if (a === 'gd-sync') runDriveSync();
+      else if (a === 'gd-opts') {
+        const sources = [...document.querySelectorAll('[data-gdsrc]')].filter((x) => x.checked).map((x) => x.dataset.gdsrc);
+        drive = await driveApi('setup', { sources, folderName: document.getElementById('gdFolder').value, auto: document.getElementById('gdAuto').checked });
+        toast('Gespeichert'); viewDrive();
+      } else if (a === 'gd-disconnect') {
+        if (!confirm('Verbindung zu Google Drive trennen? Die Dateien in Drive bleiben erhalten.')) return;
+        drive = await driveApi('disconnect', {}); viewDrive();
+      }
+    } catch (err) { toast(err.message, 6000); }
+  });
+
   // ---------------------------------------------------------------- routing & events
   let lastSite = null;
   async function render() {
@@ -1234,6 +1379,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     lastSite = null;
     selecting = false; selected.clear();
     if (location.hash === '#/queue') return viewQueue();
+    if (location.hash.startsWith('#/drive')) return viewDrive();
     viewSites();
   }
   window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
