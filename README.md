@@ -159,6 +159,27 @@ Daten in `daten/fahrtenbuch/fahrtenbuch.sqlite` (per `.htaccess` gesperrt, per F
 - **Export:** PDF (A4 quer, mit km-Auswertung und Änderungsprotokoll) und CSV.
 - Ohne Netz gespeicherte Fahrten werden später automatisch übertragen.
 
+## Termine & Anrufe (`/termine`)
+
+Selbstorganisation rund um den Kundentermin, gleiche Anmeldung wie die Bau-App, jeder Benutzer hat seine eigenen Termine.
+Daten in `daten/termine/termine.sqlite` (per `.htaccess` gesperrt, per FTP sicherbar), zusätzlich auf dem Gerät – funktioniert auch ohne Netz.
+
+- **Schnell-Eintrag** (ca. 30 Sek.): Kunde, Telefon, Tag und Uhrzeit per Knopf, Adresse, Entfernung (optional), Notiz.
+  Termine kommen von Hand hinein, weil das CRM keinen Zugriff von außen erlaubt. Tipp: Mikrofon der Handy-Tastatur zum Diktieren.
+- **Bestätigungsanruf am Vortag** (Sonntag → Samstag): Ab dem Vortag steht der Termin oben in „Heute“ als Pflicht vor der Fahrt.
+  **Anruf-Modus** geht alle fälligen Anrufe nacheinander durch: Anrufen, Leitfaden (60 Sek.), Ergebnis
+  *Bestätigt / Nicht erreicht / Verschoben / Abgesagt*. „Nicht erreicht“ bietet eine WhatsApp-/SMS-Vorlage an,
+  „Verschoben“ öffnet direkt den neuen Termin, „Abgesagt“ zählt die gesparten Kilometer.
+- **Handy-Kalender:** „In Handy-Kalender eintragen“ lädt eine `.ics`-Datei mit zwei Erinnerungen
+  (Bestätigungsanruf am Vortag 16:00, Losfahren 1 Std. vorher).
+- **Am Termin:** Fahrt starten (Fahrtenbuch mit Ziel, Zweck und Kunde vorbelegt), Baubarkeits-Check anlegen
+  (Kundendaten vorbelegt), Checkliste, Wirtschaftlichkeit.
+- **Nach dem Termin:** Ergebnis wählen (Abschluss, Folgetermin, Kein Interesse, Kunde nicht da) → passende To-dos
+  mit Fälligkeit und Direkt-Link: Notiz, Ergebnis ins CRM, Kundenbericht (Checkliste), Fotos-Link, Check vervollständigen,
+  Danke-Nachricht, Fahrtenbuch, Folgetermin, Nachfassen-Anruf. Eigene Aufgaben mit Datum möglich.
+  Offene und fällige Aufgaben erscheinen in „Heute“ und im Hauptmenü der Bau-App.
+- **Bilanz** pro Monat: gehaltene Termine, vorab erkannte Absagen, gesparte km, Leerfahrten.
+
 ## Datenbank & Synchronisation
 
 Alle Kundendaten und Fotos stehen in einer **SQLite-Datenbank** (`daten/kunden/.db/baubarkeit.sqlite`, eine Datei, keine

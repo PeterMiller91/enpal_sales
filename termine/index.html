@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A2A5C">
+<meta name="robots" content="noindex">
+<title>Termine &amp; Anrufe</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --bg: #F4F6F5; --surface: #fff; --text: #14201D; --muted: #52605C; --line: #D5DDDA;
+  --accent: #0A2A5C; --accent-soft: #E9EEF7; --yellow: #FFD200; --yellow-hover: #F0C400; --yellow-soft: #FFF6CC;
+  --warn-soft: #FDEBDD; --warn-ink: #8A3A06; --ok: #15803D; --ok-soft: #DCFCE7; --ok-ink: #14532D;
+  --grey-soft: #ECEFEE; --grey-ink: #3A4643;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font: 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+button { font: inherit; cursor: pointer; }
+#app { max-width: 720px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+header.bar { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; border-bottom: 3px solid var(--yellow); padding: calc(10px + env(safe-area-inset-top)) 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.bar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.kicker { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--yellow); }
+h1 { margin: 0; font-size: 21px; }
+h2 { margin: 0; font-size: 15px; }
+.bar .sub { color: #C9D6EE; font-size: 13px; margin: 0; }
+.icon-btn { width: 44px; height: 44px; margin-left: -10px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: #fff; border-radius: 8px; text-decoration: none; }
+.top-links { display: flex; gap: 4px; }
+.top-links a, .top-links button { border: 0; background: none; color: #fff; font-size: 13px; font-weight: 600; padding: 8px; border-radius: 8px; min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; }
+main { flex: 1; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.card.hero { background: var(--accent); border-color: var(--accent); color: #fff; }
+.card.hero .k { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--yellow); }
+.card.hero h2 { font-size: 20px; line-height: 1.25; }
+.card.hero p { margin: 0; color: #C9D6EE; font-size: 13px; }
+.card.safe { background: var(--ok-soft); border-color: #B7E4C7; }
+.card.safe .k { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ok-ink); }
+.card.warn { background: var(--warn-soft); border-color: #F3CBAA; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label, .lbl { font-size: 12px; font-weight: 600; color: var(--muted); }
+.req::after { content: " *"; color: var(--warn-ink); }
+input, textarea, select { font: inherit; font-size: 16px; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; min-height: 44px; width: 100%; min-width: 0; }
+textarea { padding: 10px 12px; min-height: 72px; resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); border-color: var(--accent); }
+.help { font-size: 12px; color: var(--muted); margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: none; text-align: center; }
+.btn.primary { background: var(--yellow); border-color: var(--yellow); color: var(--accent); }
+.btn.primary:hover { background: var(--yellow-hover); }
+.btn.blue { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.white { background: #fff; border-color: #fff; color: var(--accent); }
+.btn.green { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.big { min-height: 54px; font-size: 16px; }
+.btn.small { min-height: 36px; font-size: 13px; padding: 0 10px; }
+.btn.danger { color: #9F1D1D; }
+.chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.chips button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; color: var(--text); padding: 0 4px; }
+.chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.outcomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.outcomes button { min-height: 52px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 700; }
+.o-bestaetigt { background: var(--ok-soft); color: var(--ok-ink); }
+.o-nicht { background: var(--warn-soft); color: var(--warn-ink); }
+.o-verschoben { background: var(--accent-soft); color: var(--accent); }
+.o-abgesagt { background: var(--grey-soft); color: var(--grey-ink); }
+.pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.p-offen, .p-nicht { background: var(--warn-soft); color: var(--warn-ink); }
+.p-bestaetigt { background: var(--ok-soft); color: var(--ok-ink); }
+.p-verschoben { background: var(--accent-soft); color: var(--accent); }
+.p-abgesagt, .p-info { background: var(--grey-soft); color: var(--grey-ink); }
+.list { display: flex; flex-direction: column; }
+.day { font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 0 2px; text-transform: uppercase; letter-spacing: .04em; }
+.appt { display: flex; gap: 12px; align-items: center; padding: 10px 0; border: 0; border-bottom: 1px solid #EEF1F0; background: none; text-align: left; width: 100%; color: inherit; text-decoration: none; min-height: 56px; }
+.appt:last-child { border-bottom: 0; }
+.appt .time { width: 46px; flex-shrink: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.appt .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.appt .t1 { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appt .t2 { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #EEF1F0; }
+.task:last-child { border-bottom: 0; }
+.task input[type=checkbox] { width: 24px; min-height: 24px; height: 24px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+.task .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task .t1 { font-size: 14px; font-weight: 600; }
+.task.done .t1 { text-decoration: line-through; color: var(--muted); }
+.task .t2 { font-size: 12px; color: var(--muted); }
+.task .t2.late { color: var(--warn-ink); font-weight: 600; }
+.task a.go { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; padding: 4px 0; }
+.progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.stat { border-radius: 10px; padding: 10px; background: var(--bg); }
+.stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 11px; color: var(--muted); }
+@media (max-width: 420px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kv { display: grid; grid-template-columns: 90px 1fr; gap: 6px 10px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.script { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.script p { margin: 0; }
+.hint { border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.hint.info { background: var(--accent-soft); color: var(--accent); }
+.hint.warn { background: var(--warn-soft); color: var(--warn-ink); }
+.footer-actions { position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+.footer-actions .btn { flex: 1; }
+#toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; max-width: calc(100% - 32px); z-index: 20; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" hidden></div>
+<script>
+(function () {
+  'use strict';
+  const $app = document.getElementById('app');
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => isoOf(new Date());
+  const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const addDays = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return isoOf(new Date(y, m - 1, d + n)); };
+  const weekday = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
+  const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const fmtDate = (iso) => { const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.` : iso; };
+  const dayLabel = (iso) => {
+    const t = today();
+    if (iso === t) return 'Heute';
+    if (iso === addDays(t, 1)) return 'Morgen';
+    if (iso === addDays(t, 2)) return 'Übermorgen';
+    if (iso === addDays(t, -1)) return 'Gestern';
+    return `${WD[weekday(iso)]}, ${fmtDate(iso)}`;
+  };
+  const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('tm-' + k); return v ? JSON.parse(v) : d; } catch (_) { return d; } },
+    set(k, v) { try { v === undefined ? localStorage.removeItem('tm-' + k) : localStorage.setItem('tm-' + k, JSON.stringify(v)); } catch (_) { /* ignore */ } },
+  };
+  function toast(msg, ms = 2800) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms);
+  }
+  const ICON = {
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    chev: '<path d="M9 18l6-6-6-6"/>',
+  };
+  const icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+
+  // ---------------------------------------------------------------- data (on the device first, then on the server)
+  let user = store.get('user', null);
+  let appts = store.get('appts', {}); // id → appointment
+  const queue = () => store.get('queue', []);
+  const persist = () => store.set('appts', appts);
+
+  async function api(route, opts = {}) {
+    const r = await fetch(`api.php?p=${route}`, { credentials: 'same-origin', ...opts });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 401) { user = null; store.set('user', undefined); throw Object.assign(new Error('Bitte anmelden'), { status: 401 }); }
+    if (!r.ok) throw Object.assign(new Error(data.error || `HTTP ${r.status}`), { status: r.status });
+    return data;
+  }
+  const post = (route, body) => api(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  async function load() {
+    const s = await api('state');
+    user = s.user; store.set('user', user);
+    const pending = new Set(queue().map((q) => q.id));
+    const next = {};
+    for (const a of s.appointments) next[a.id] = a;
+    // keep changes made on this device that the server does not have yet
+    for (const id of pending) if (appts[id]) next[id] = appts[id];
+    for (const q of queue()) if (q.del) delete next[q.id];
+    appts = next; persist();
+  }
+
+  async function flush() {
+    const q = queue();
+    if (!q.length || !navigator.onLine) return;
+    const rest = [];
+    for (const item of q) {
+      try {
+        if (item.del) await post(`appointments/${item.id}/delete`, {});
+        else if (appts[item.id]) await post('appointments', appts[item.id]);
+      } catch (e) {
+        if (!e.status || e.status >= 500 || e.status === 401) rest.push(item);
+        else toast('Nicht gespeichert: ' + e.message, 6000);
+      }
+    }
+    store.set('queue', rest);
+    const hint = document.getElementById('queueHint');
+    if (hint && !rest.length) hint.remove();
+  }
+  window.addEventListener('online', () => flush().then(() => load()).then(render).catch(() => {}));
+
+  /** Save an appointment on the device and send it to the server. */
+  function save(a) {
+    a.updatedAt = new Date().toISOString();
+    appts[a.id] = a; persist();
+    store.set('queue', [...queue().filter((q) => q.id !== a.id), { id: a.id }]);
+    flush().catch(() => {});
+  }
+  function remove(id) {
+    delete appts[id]; persist();
+    store.set('queue', [...queue().filter((q) => q.id !== id), { id, del: true }]);
+    flush().catch(() => {});
+  }
+
+  // ---------------------------------------------------------------- rules
+  /** Confirmation call: the day before (Sunday → Saturday). */
+  const callDay = (a) => { let d = addDays(a.date, -1); if (weekday(d) === 0) d = addDays(d, -1); return d; };
+  const STATUS_LABEL = { offen: 'Anruf fällig', nicht: 'Nicht erreicht', bestaetigt: 'Bestätigt', verschoben: 'Verschoben', abgesagt: 'Abgesagt' };
+  const statusLabel = (a) => (a.status === 'offen' && today() < callDay(a) ? `Anruf ${dayLabel(callDay(a))}` : STATUS_LABEL[a.status]);
+  const statusClass = (a) => (a.status === 'offen' && today() < callDay(a) ? 'p-info' : 'p-' + a.status);
+  const isCallDue = (a) => (a.status === 'offen' || a.status === 'nicht') && a.date >= today() && today() >= callDay(a);
+  const isOver = (a) => a.date < today() || (a.date === today() && a.time && nowTime() >= addMinutes(a.time, 60));
+  const addMinutes = (t, m) => { const [h, mi] = t.split(':').map(Number); const x = h * 60 + mi + m; return `${pad(Math.min(23, Math.floor(x / 60)))}:${pad(x % 60)}`; };
+  const needsResult = (a) => isOver(a) && !a.result && a.status !== 'abgesagt' && a.status !== 'verschoben';
+  const openTasks = (a) => (a.tasks || []).filter((t) => !t.done);
+  const dueTasks = (a) => openTasks(a).filter((t) => !t.due || t.due <= today());
+  const all = () => Object.values(appts).sort((x, y) => (x.date + (x.time || '99')).localeCompare(y.date + (y.time || '99')));
+  const RESULTS = { abschluss: 'Abschluss', folge: 'Folgetermin', kein: 'Kein Interesse', ausgefallen: 'Kunde nicht da' };
+
+  // follow-up work after the appointment, built from the modules that already exist
+  const TASKS = {
+    notiz: { label: 'Gesprächsnotiz eintragen (oben im Feld „Notiz zum Termin“)' },
+    crm: { label: 'Ergebnis im EPP / CRM eintragen' },
+    bericht: { label: 'Kundenbericht (Checkliste) als PDF an den Kunden', link: () => '../checkliste/' },
+    fotos: { label: 'Fotos & Unterlagen vom Kunden anfordern (Link im Baubarkeits-Check)', link: () => '../' },
+    check: { label: 'Baubarkeits-Check vervollständigen', link: () => '../' },
+    fahrt: { label: 'Fahrt im Fahrtenbuch beenden / nachtragen', link: () => '../fahrtenbuch/' },
+    folgetermin: { label: 'Folgetermin eintragen', link: (a) => `#/neu/${a.id}` },
+    danke: { label: 'Danke-Nachricht per WhatsApp schicken', link: (a) => waLink(a, thanksText(a)) },
+    nachfassen: { label: 'Nachfassen-Anruf', link: (a) => (a.phone ? `tel:${telOf(a.phone)}` : '') },
+    neu: { label: 'Kunden erreichen und neuen Termin vereinbaren', link: (a) => (a.phone ? `tel:${telOf(a.phone)}` : '') },
+    eigen: { label: '' },
+  };
+  const PLAN = {
+    abschluss: [['notiz', 0], ['crm', 0], ['bericht', 0], ['fotos', 0], ['check', 1], ['danke', 0], ['fahrt', 0]],
+    folge: [['notiz', 0], ['crm', 0], ['bericht', 0], ['folgetermin', 0], ['fahrt', 0], ['nachfassen', 3]],
+    kein: [['notiz', 0], ['crm', 0], ['fahrt', 0], ['nachfassen', 90]],
+    ausgefallen: [['crm', 0], ['fahrt', 0], ['neu', 0]],
+  };
+  const planFor = (a, result) => PLAN[result].map(([kind, days]) => ({ id: uid(), kind, label: TASKS[kind].label, due: addDays(a.date < today() ? today() : a.date, days), done: false }));
+
+  // phone & messages
+  const telOf = (p) => String(p || '').replace(/[^\d+]/g, '');
+  const intlOf = (p) => { const n = telOf(p); return n.startsWith('+') ? n.slice(1) : n.startsWith('00') ? n.slice(2) : n.startsWith('0') ? '49' + n.slice(1) : n; };
+  const waLink = (a, text) => (a.phone ? `https://wa.me/${intlOf(a.phone)}?text=${encodeURIComponent(text)}` : '');
+  const smsLink = (a, text) => (a.phone ? `sms:+${intlOf(a.phone)}?&body=${encodeURIComponent(text)}` : '');
+  const sign = () => store.get('signature', '') || user || '';
+  const whenText = (a) => `am ${WDL[weekday(a.date)]}, ${fmtDate(a.date)}${a.time ? ` um ${a.time} Uhr` : ''}`;
+  const confirmText = (a) => `Guten Tag ${a.name}, ich habe Sie telefonisch leider nicht erreicht. Ich möchte unseren Beratungstermin ${whenText(a)} kurz bestätigen. Passt es Ihnen weiterhin? Eine kurze Antwort genügt. Viele Grüße${sign() ? ', ' + sign() : ''}`;
+  const thanksText = (a) => `Guten Tag ${a.name}, vielen Dank für das angenehme Gespräch und Ihr Vertrauen! Bei Fragen erreichen Sie mich jederzeit unter dieser Nummer. Viele Grüße${sign() ? ', ' + sign() : ''}`;
+  const mapsLink = (a) => (a.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address)}` : '');
+  const fahrtLink = (a) => `../fahrtenbuch/#/start?to=${encodeURIComponent(a.address || '')}&partner=${encodeURIComponent(a.name)}&purpose=${encodeURIComponent('Beratungstermin')}`;
+  const checkLink = (a) => `../#/new?name=${encodeURIComponent(a.name)}&address=${encodeURIComponent(a.address || '')}&phone=${encodeURIComponent(a.phone || '')}&date=${a.date}`;
+
+  // ---------------------------------------------------------------- views
+  function header(title, sub, back) {
+    return `<header class="bar"><div class="bar-top">
+      ${back ? `<a class="icon-btn" href="${back}" aria-label="Zurück">${icon('back', 22)}</a>` : '<span class="kicker">Termine &amp; Anrufe</span>'}
+      <nav class="top-links">${back ? '' : '<a href="../">Hauptmenü</a><a href="#/einstellungen">Einstellungen</a>'}</nav></div>
+      <h1>${esc(title)}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
+  }
+
+  function viewLogin() {
+    $app.innerHTML = `${header('Anmelden', 'Gleiche Zugangsdaten wie im Baubarkeits-Check')}
+      <main><form class="card" id="login">
+        <div class="field"><label for="u">Benutzer</label><input id="u" autocomplete="username" autocapitalize="none" required></div>
+        <div class="field"><label for="pw">Passwort</label><input id="pw" type="password" autocomplete="current-password" required></div>
+        <p class="help" id="lerr" role="alert"></p>
+        <button class="btn primary big" type="submit">Anmelden</button></form></main>`;
+    document.getElementById('login').onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await fetch('../api.php?p=login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: document.getElementById('u').value, password: document.getElementById('pw').value }) });
+      if (!r.ok) { document.getElementById('lerr').textContent = (await r.json().catch(() => ({}))).error || 'Anmeldung fehlgeschlagen'; return; }
+      await boot();
+    };
+  }
+
+  function apptRow(a, opts = {}) {
+    const pill = opts.pill !== false ? `<span class="pill ${statusClass(a)}">${esc(statusLabel(a))}</span>` : '';
+    return `<a class="appt" href="#/t/${a.id}${opts.nach ? '/nach' : ''}">
+      <span class="time">${esc(a.time || '–')}</span>
+      <span class="grow"><span class="t1">${esc(a.name)}</span><span class="t2">${esc(opts.sub || [a.address, a.km ? a.km + ' km' : ''].filter(Boolean).join(' · ') || 'Keine Adresse')}</span></span>
+      ${opts.right || pill}</a>`;
+  }
+
+  function viewHome() {
+    const list = all();
+    const t = today();
+    const due = list.filter(isCallDue);
+    const tomorrow = list.filter((a) => a.date === addDays(t, 1) && a.status !== 'abgesagt' && a.status !== 'verschoben');
+    const todays = list.filter((a) => a.date === t && a.status !== 'abgesagt' && a.status !== 'verschoben');
+    const results = list.filter(needsResult);
+    const withTasks = list.filter((a) => dueTasks(a).length);
+    const upcoming = list.filter((a) => a.date > t && a.status !== 'abgesagt' && a.status !== 'verschoben').slice(0, 30);
+    let lastDay = '';
+    const upcomingHtml = upcoming.map((a) => { const d = a.date !== lastDay ? `<div class="day">${dayLabel(a.date)}</div>` : ''; lastDay = a.date; return d + apptRow(a); }).join('');
+    // statistics for this month
+    const month = t.slice(0, 7);
+    const inMonth = list.filter((a) => a.date.startsWith(month));
+    const avoided = inMonth.filter((a) => a.status === 'abgesagt' || a.status === 'verschoben');
+    const kmSaved = Math.round(avoided.reduce((n, a) => n + (Number(a.km) || 0) * 2, 0));
+    const held = inMonth.filter((a) => a.result && a.result !== 'ausgefallen').length;
+    const noShows = inMonth.filter((a) => a.result === 'ausgefallen').length;
+    const before17 = nowTime() < '17:00';
+
+    $app.innerHTML = `${header('Heute', `${WDL[weekday(t)]}, ${fmtDate(t)}${new Date().getFullYear()}`)}
+      <main>
+        ${due.length ? `<section class="card hero">
+          <span class="k">VOR DER FAHRT · PFLICHT</span>
+          <h2>${due.length === 1 ? '1 Termin ist' : due.length + ' Termine sind'} noch nicht bestätigt</h2>
+          <p>${before17 ? 'Anrufen bis 17:00 Uhr.' : 'Jetzt noch anrufen oder per WhatsApp nachfragen.'} Nicht bestätigt heißt: nicht losfahren.</p>
+          <a class="btn white big" href="#/anrufe">Anrufe jetzt erledigen</a></section>`
+        : tomorrow.length ? `<section class="card safe"><span class="k">ALLES GESICHERT</span><h2>Alle Termine für morgen sind bestätigt.</h2></section>` : ''}
+
+        ${results.length || withTasks.length ? `<section class="card warn"><div class="row"><h2>Nacharbeit</h2><span class="help">${results.length + withTasks.length} offen</span></div>
+          <div class="list">${results.map((a) => apptRow(a, { nach: true, sub: `${dayLabel(a.date)} · Ergebnis eintragen`, right: icon('chev') })).join('')}
+          ${withTasks.filter((a) => !results.includes(a)).map((a) => apptRow(a, { nach: true, sub: `${dueTasks(a).length} Aufgabe(n) fällig · ${RESULTS[a.result] || ''}`, right: icon('chev') })).join('')}</div></section>` : ''}
+
+        ${todays.length ? `<section class="card"><h2>Termine heute</h2><div class="list">${todays.map((a) => apptRow(a)).join('')}</div></section>` : ''}
+
+        <section class="card"><div class="row"><h2>Kommende Termine</h2><span class="help">${upcoming.length}</span></div>
+          ${upcoming.length ? `<div class="list">${upcomingHtml}</div>` : '<p class="help">Noch keine Termine. Tippe unten auf „Neuer Termin“, sobald du einen vereinbart hast.</p>'}</section>
+
+        <section class="card"><h2>Bilanz ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][new Date().getMonth()]}</h2>
+          <div class="stats">
+            <div class="stat"><b>${held}</b><span>Termine gehalten</span></div>
+            <div class="stat"><b>${avoided.length}</b><span>Absagen vorab erkannt</span></div>
+            <div class="stat"><b>${kmSaved}</b><span>km gespart</span></div>
+            <div class="stat"><b>${noShows}</b><span>Leerfahrten</span></div>
+          </div></section>
+        ${queue().length ? `<div class="hint warn" id="queueHint">${queue().length} Änderung(en) warten auf Verbindung und werden automatisch gespeichert.</div>` : ''}
+      </main>
+      <div class="footer-actions"><a class="btn primary big" href="#/neu">Neuer Termin</a></div>`;
+  }
+
+  function viewForm(id, fromId) {
+    const orig = id ? appts[id] : null;
+    const from = fromId ? appts[fromId] : null;
+    const t = today();
+    const a = orig ? { ...orig } : { id: uid(), name: from ? from.name : '', phone: from ? from.phone : '', address: from ? from.address : '', km: from ? from.km : null, date: addDays(t, 1), time: '', note: '', status: 'offen', result: '', resultNote: '', calls: [], tasks: [], createdAt: new Date().toISOString() };
+    const days = [['Heute', t], ['Morgen', addDays(t, 1)], ['Übermorgen', addDays(t, 2)]];
+    const times = ['09:00', '10:00', '11:00', '13:00', '14:30', '16:00', '17:00', '18:30'];
+    const back = orig ? `#/t/${orig.id}` : from ? `#/t/${from.id}` : '#/';
+    $app.innerHTML = `${header(orig ? 'Termin bearbeiten' : from ? (from.status === 'verschoben' ? 'Neuer Termin (verschoben)' : 'Folgetermin') : 'Neuer Termin', orig ? '' : 'Schnell-Eintrag · ca. 30 Sekunden', back)}
+      <main><form class="card" id="f" novalidate>
+        <div class="field"><label for="name" class="req">Kunde</label><input id="name" value="${esc(a.name)}" autocomplete="off" placeholder="Vor- und Nachname"></div>
+        <div class="field"><label for="phone">Telefon</label><input id="phone" type="tel" value="${esc(a.phone)}" placeholder="0171 …"></div>
+        <div class="field"><span class="lbl req">Tag</span>
+          <div class="chips" id="days">${days.map(([l, d]) => `<button type="button" data-d="${d}" aria-pressed="${a.date === d}">${l}</button>`).join('')}<input id="date" type="date" value="${esc(a.date)}" aria-label="Datum" style="font-size:14px;padding:0 6px"></div></div>
+        <div class="field"><span class="lbl">Uhrzeit</span>
+          <div class="chips" id="times">${times.map((x) => `<button type="button" data-t="${x}" aria-pressed="${a.time === x}">${x}</button>`).join('')}</div>
+          <input id="time" type="time" value="${esc(a.time)}" aria-label="Andere Uhrzeit"></div>
+        <div class="field"><label for="address">Adresse oder Ort</label><input id="address" value="${esc(a.address)}" placeholder="Straße, Ort"></div>
+        <div class="field"><label for="km">Entfernung in km (einfache Strecke, optional)</label><input id="km" inputmode="decimal" value="${a.km ?? ''}" placeholder="z. B. 24"></div>
+        <div class="field"><label for="note">Notiz</label><textarea id="note" placeholder="z. B. Gas-Heizung Bj. 2004, Ehefrau entscheidet mit">${esc(a.note)}</textarea></div>
+        <p class="help">Tipp: Auf der Handy-Tastatur das Mikrofon antippen und diktieren statt tippen.</p>
+        <button class="btn primary big" type="submit">${orig ? 'Speichern' : 'Termin speichern'}</button>
+        ${orig ? '' : '<p class="help">Danach automatisch: Bestätigungsanruf am Vortag in „Heute“. Mit einem Tipp kommt der Termin samt Erinnerung in deinen Handy-Kalender.</p>'}
+      </form></main>`;
+    const $ = (x) => document.getElementById(x);
+    const press = (box, attr, val) => [...box.querySelectorAll('button')].forEach((b) => b.setAttribute('aria-pressed', b.dataset[attr] === val));
+    $('days').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('date').value = b.dataset.d; press($('days'), 'd', b.dataset.d); };
+    $('date').oninput = () => press($('days'), 'd', $('date').value);
+    $('times').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $('time').value = b.dataset.t; press($('times'), 't', b.dataset.t); };
+    $('time').oninput = () => press($('times'), 't', $('time').value);
+    $('f').onsubmit = (e) => {
+      e.preventDefault();
+      const name = $('name').value.trim(), date = $('date').value;
+      if (!name) { toast('Bitte den Kundennamen eintragen'); $('name').focus(); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('Bitte den Tag wählen'); return; }
+      const km = parseFloat($('km').value.replace(',', '.'));
+      const dateChanged = orig && (orig.date !== date || orig.time !== $('time').value);
+      Object.assign(a, { name, phone: $('phone').value.trim(), date, time: $('time').value, address: $('address').value.trim(), km: Number.isFinite(km) ? km : null, note: $('note').value.trim() });
+      if (dateChanged && a.status !== 'abgesagt') a.status = 'offen'; // new date: confirm again
+      save(a);
+      toast(orig ? 'Gespeichert' : 'Termin gespeichert');
+      location.hash = `#/t/${a.id}${orig ? '' : '?neu'}`;
+    };
+    if (!orig && !from) $('name').focus();
+  }
+
+  function viewAppt(id, opts = {}) {
+    const a = appts[id];
+    if (!a) { location.hash = '#/'; return; }
+    const calling = opts.mode === 'call';
+    const callIds = calling ? (store.get('callRun', []) || []) : [];
+    const pos = callIds.indexOf(id);
+    const lastCall = (a.calls || []).slice(-1)[0];
+    const sub = calling && pos >= 0 ? `Anruf ${pos + 1} von ${callIds.length}` : `${dayLabel(a.date)}${a.time ? ', ' + a.time + ' Uhr' : ''}`;
+    $app.innerHTML = `${header(a.name, sub, calling ? '#/' : '#/')}
+      <main>
+        ${opts.isNew ? `<div class="hint info">Gespeichert. Jetzt noch <a href="api.php?p=appointments/${a.id}/ics"><strong>in den Handy-Kalender eintragen</strong></a>: mit Erinnerung für den Bestätigungsanruf am Vortag.</div>` : ''}
+        <section class="card">
+          <div class="row"><h2>${dayLabel(a.date)}${a.time ? ' · ' + esc(a.time) + ' Uhr' : ''}</h2><span class="pill ${statusClass(a)}">${esc(statusLabel(a))}</span></div>
+          <dl class="kv">
+            ${a.address ? `<dt>Adresse</dt><dd><a href="${esc(mapsLink(a))}" target="_blank" rel="noopener">${esc(a.address)}</a>${a.km ? ` · ${esc(a.km)} km` : ''}</dd>` : ''}
+            ${a.phone ? `<dt>Telefon</dt><dd>${esc(a.phone)}</dd>` : ''}
+            ${a.note ? `<dt>Notiz</dt><dd style="font-weight:400">${esc(a.note)}</dd>` : ''}
+            ${lastCall ? `<dt>Letzter Anruf</dt><dd style="font-weight:400">${esc(new Date(lastCall.at).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))} · ${esc(STATUS_LABEL[lastCall.status])}</dd>` : ''}
+          </dl>
+        </section>
+
+        ${a.status !== 'abgesagt' && a.status !== 'verschoben' && !isOver(a) ? `
+        <section class="card">
+          <h2>Bestätigungsanruf</h2>
+          ${a.phone ? `<a class="btn green big" href="tel:${esc(telOf(a.phone))}">${icon('phone')} ${esc(a.phone)} anrufen</a>` : '<p class="hint warn">Keine Telefonnummer eingetragen.</p>'}
+          <div class="script">
+            <span class="lbl">LEITFADEN · 60 SEKUNDEN</span>
+            <p>1. „Guten Tag, ${esc(a.name)}, kurze Bestätigung für unseren Termin ${esc(whenText(a))}.“</p>
+            <p>2. „Passt es weiterhin? Sind alle Entscheider dabei?“</p>
+            <p>3. „Liegen Heizkosten-, Gas- oder Stromrechnung bereit?“</p>
+            <p>4. „Haben Sie inzwischen schon mit einem anderen Anbieter gesprochen?“</p>
+          </div>
+          <span class="lbl">Wie lief der Anruf?</span>
+          <div class="outcomes">
+            <button class="o-bestaetigt" data-act="status" data-s="bestaetigt">Bestätigt</button>
+            <button class="o-nicht" data-act="status" data-s="nicht">Nicht erreicht</button>
+            <button class="o-verschoben" data-act="status" data-s="verschoben">Verschoben</button>
+            <button class="o-abgesagt" data-act="status" data-s="abgesagt">Abgesagt</button>
+          </div>
+          ${a.status === 'nicht' && a.phone ? `<div class="hint warn">Nicht erreicht: Schick die Vorlage und versuch es in 2 Stunden noch einmal.</div>
+          <div class="grid2"><a class="btn" href="${esc(waLink(a, confirmText(a)))}" target="_blank" rel="noopener">WhatsApp-Vorlage</a><a class="btn" href="${esc(smsLink(a, confirmText(a)))}">SMS-Vorlage</a></div>` : ''}
+        </section>` : ''}
+
+        ${calling ? `<div class="grid2"><button class="btn" data-act="next">Überspringen</button><a class="btn" href="#/">Anruf-Modus beenden</a></div>` : ''}
+
+        ${!calling ? `<section class="card"><h2>Am Termin</h2>
+          <div class="grid2">
+            <a class="btn" href="${esc(fahrtLink(a))}">Fahrt starten</a>
+            <a class="btn" href="${esc(checkLink(a))}">Baubarkeits-Check</a>
+            <a class="btn" href="../checkliste/">Checkliste</a>
+            <a class="btn" href="../wirtschaftlichkeit/">Wirtschaftlichkeit</a>
+          </div>
+          <a class="btn blue big" href="#/t/${a.id}/nach">${a.result ? 'Nacharbeit ansehen' : 'Termin beendet: Ergebnis eintragen'}</a>
+        </section>
+        <section class="card" style="gap:8px">
+          <a class="btn" href="api.php?p=appointments/${a.id}/ics">In Handy-Kalender eintragen</a>
+          <div class="grid2"><a class="btn" href="#/t/${a.id}/bearbeiten">Bearbeiten</a><button class="btn danger" data-act="delete">Löschen</button></div>
+        </section>` : ''}
+      </main>`;
+
+    $app.onclick = (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const act = b.dataset.act;
+      if (act === 'status') {
+        const s = b.dataset.s;
+        a.status = s;
+        a.calls = [...(a.calls || []), { at: new Date().toISOString(), status: s }];
+        save(a);
+        if (s === 'verschoben') { toast('Neuen Termin eintragen'); location.hash = `#/neu/${a.id}`; return; }
+        if (s === 'abgesagt') toast(a.km ? `Abgesagt – ${Math.round(a.km * 2)} km Fahrt gespart` : 'Abgesagt – Fahrt gespart');
+        else if (s === 'bestaetigt') toast('Bestätigt');
+        if (calling) return nextCall(id);
+        if (s === 'nicht') return viewAppt(id, opts);
+        location.hash = '#/';
+      } else if (act === 'next') {
+        nextCall(id);
+      } else if (act === 'delete') {
+        if (!confirm(`Termin mit ${a.name} löschen?`)) return;
+        remove(id); toast('Gelöscht'); location.hash = '#/';
+      }
+    };
+  }
+
+  function startCalls() {
+    const ids = all().filter(isCallDue).map((a) => a.id);
+    if (!ids.length) { location.hash = '#/'; return; }
+    store.set('callRun', ids);
+    store.set('callPos', 0);
+    viewAppt(ids[0], { mode: 'call' });
+  }
+  function nextCall(id) {
+    const ids = store.get('callRun', []);
+    const i = ids.indexOf(id);
+    const next = ids.slice(i + 1).find((x) => appts[x] && isCallDue(appts[x]));
+    if (next) { viewAppt(next, { mode: 'call' }); window.scrollTo(0, 0); return; }
+    const open = ids.filter((x) => appts[x] && isCallDue(appts[x])).length;
+    toast(open ? `Durch. ${open} noch nicht erreicht – später nochmal versuchen.` : 'Alle Anrufe erledigt. Stark!', 4000);
+    location.hash = '#/';
+  }
+
+  function viewNach(id) {
+    const a = appts[id];
+    if (!a) { location.hash = '#/'; return; }
+    const tasks = a.tasks || [];
+    const done = tasks.filter((t) => t.done).length;
+    const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+    $app.innerHTML = `${header('Nach dem Termin', `${esc(a.name)} · ${dayLabel(a.date)}${a.time ? ', ' + esc(a.time) : ''}`, `#/t/${a.id}`)}
+      <main>
+        <section class="card"><h2>Ergebnis</h2>
+          <div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.entries(RESULTS).map(([k, l]) => `<button type="button" data-act="result" data-r="${k}" aria-pressed="${a.result === k}">${l}</button>`).join('')}</div>
+          <div class="field"><label for="rn">Notiz zum Termin</label><textarea id="rn" placeholder="Was wurde besprochen? Was ist offen? (Mikrofon auf der Tastatur: diktieren)">${esc(a.resultNote)}</textarea></div>
+        </section>
+        ${a.result ? `<section class="card">
+          <div class="row"><h2>To-dos</h2><span class="help">${done}/${tasks.length}</span></div>
+          <div class="progress" aria-hidden="true"><span style="width:${pct}%"></span></div>
+          <div class="list">${tasks.map((t) => {
+            const link = TASKS[t.kind] && TASKS[t.kind].link ? TASKS[t.kind].link(a) : '';
+            const late = !t.done && t.due && t.due < today();
+            return `<div class="task ${t.done ? 'done' : ''}">
+              <input type="checkbox" data-act="toggle" data-id="${t.id}" ${t.done ? 'checked' : ''} aria-label="${esc(t.label)} erledigt">
+              <span class="grow"><span class="t1">${esc(t.label)}</span><span class="t2 ${late ? 'late' : ''}">${t.due ? (late ? 'überfällig seit ' : 'fällig ') + esc(dayLabel(t.due)) : ''}</span></span>
+              ${link ? `<a class="go" href="${esc(link)}" ${link.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}>Öffnen</a>` : ''}</div>`;
+          }).join('')}</div>
+          <form id="addTask" class="grid2" style="grid-template-columns:1fr 130px">
+            <input id="tl" placeholder="Eigene Aufgabe" aria-label="Eigene Aufgabe">
+            <input id="td" type="date" value="${today()}" aria-label="Fällig am">
+            <button class="btn small" type="submit" style="grid-column:1 / -1">Aufgabe hinzufügen</button>
+          </form>
+        </section>` : '<p class="help">Wähle das Ergebnis. Die App erstellt dann die passenden Aufgaben.</p>'}
+      </main>`;
+    const rn = document.getElementById('rn');
+    rn.onchange = () => { a.resultNote = rn.value.trim(); save(a); };
+    $app.onclick = (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      if (b.dataset.act === 'result') {
+        const r = b.dataset.r;
+        const untouched = !(a.tasks || []).some((t) => t.done || t.kind === 'eigen');
+        a.resultNote = rn.value.trim();
+        a.result = r;
+        if (a.status !== 'abgesagt' && a.status !== 'verschoben') a.status = a.status === 'offen' || a.status === 'nicht' ? 'bestaetigt' : a.status;
+        if (untouched) a.tasks = planFor(a, r);
+        save(a);
+        viewNach(id);
+      } else if (b.dataset.act === 'toggle') {
+        const t = a.tasks.find((x) => x.id === b.dataset.id);
+        if (!t) return;
+        t.done = b.checked;
+        save(a);
+        const left = openTasks(a).length;
+        if (!left) toast('Alles erledigt. Sauber abgeschlossen!', 3500);
+        viewNach(id);
+      }
+    };
+    const f = document.getElementById('addTask');
+    if (f) f.onsubmit = (e) => {
+      e.preventDefault();
+      const label = document.getElementById('tl').value.trim();
+      if (!label) return;
+      a.tasks = [...(a.tasks || []), { id: uid(), kind: 'eigen', label, due: document.getElementById('td').value, done: false }];
+      save(a);
+      viewNach(id);
+    };
+  }
+
+  function viewSettings() {
+    $app.innerHTML = `${header('Einstellungen', '', '#/')}
+      <main><form class="card" id="f">
+        <div class="field"><label for="sig">Name unter Nachrichten (WhatsApp/SMS)</label><input id="sig" value="${esc(sign())}" placeholder="z. B. Peter Müller, Energieberater"></div>
+        <button class="btn primary big" type="submit">Speichern</button>
+        <p class="help">Die Termine liegen auf deinem Server (Ordner daten/termine) und zusätzlich auf diesem Gerät, damit alles auch ohne Netz funktioniert.</p>
+      </form></main>`;
+    document.getElementById('f').onsubmit = (e) => { e.preventDefault(); store.set('signature', document.getElementById('sig').value.trim()); toast('Gespeichert'); location.hash = '#/'; };
+  }
+
+  // ---------------------------------------------------------------- routing
+  function render() {
+    if (!user) return viewLogin();
+    $app.onclick = null;
+    const h = location.hash || '#/';
+    let m;
+    if (h === '#/neu') viewForm();
+    else if ((m = h.match(/^#\/neu\/([a-f0-9]+)$/))) viewForm(null, m[1]);
+    else if (h === '#/anrufe') startCalls();
+    else if (h === '#/einstellungen') viewSettings();
+    else if ((m = h.match(/^#\/t\/([a-f0-9]+)\/bearbeiten$/))) viewForm(m[1]);
+    else if ((m = h.match(/^#\/t\/([a-f0-9]+)\/nach$/))) viewNach(m[1]);
+    else if ((m = h.match(/^#\/t\/([a-f0-9]+)(\?neu)?$/))) viewAppt(m[1], { isNew: !!m[2] });
+    else viewHome();
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', render);
+  // keep "Heute" current when the app comes back to the front
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && user && (location.hash || '#/') === '#/') load().then(render).catch(() => render());
+  });
+
+  async function boot() {
+    try { await flush(); await load(); } catch (e) {
+      if (e.status === 401) { user = null; return render(); }
+      if (user) toast('Server nicht erreichbar – Termine auf dem Gerät werden angezeigt und später gespeichert', 5000);
+    }
+    render();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

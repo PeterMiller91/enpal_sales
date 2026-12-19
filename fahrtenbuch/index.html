@@ -325,7 +325,9 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       </main>`;
   }
 
-  function viewStart() {
+  /** Start a trip; from "Termine & Anrufe" the destination, purpose and customer come along (#/start?to=…&partner=…&purpose=…). */
+  function viewStart(params = new URLSearchParams()) {
+    const plan = { to: (params.get('to') || '').slice(0, 200), partner: (params.get('partner') || '').slice(0, 120), purpose: (params.get('purpose') || '').slice(0, 120) };
     const last = lastTrip();
     const v = state.vehicle;
     const lastEnd = lastEndKm();
@@ -334,6 +336,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
         <div class="field"><span class="lbl">Fahrtart</span><div class="seg" id="type">${Object.entries(TYPES).map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === 'business'}">${l}</button>`).join('')}</div></div>
         <div class="field"><label for="startKm" class="req">km-Stand bei Abfahrt</label><input id="startKm" inputmode="numeric" value="${lastEnd ?? ''}" required><span class="help">Vorbelegt mit dem Ende der letzten Fahrt. Bitte mit dem Tacho vergleichen.</span></div>
         <div class="field"><label for="from">Start</label><input id="from" list="dl-place" value="${esc((last && last.data.to) || v.homeAddress || '')}"></div>
+        ${plan.partner ? `<div class="hint info">Ziel: ${esc(plan.partner)}${plan.to ? ', ' + esc(plan.to) : ''} – wird beim Beenden eingetragen.</div>` : ''}
         <label class="row" style="justify-content:flex-start;gap:10px;font-size:14px"><input type="checkbox" id="gps" style="width:22px;min-height:22px" ${store.get('gpsDefault', true) ? 'checked' : ''}> Strecke per GPS aufzeichnen</label>
         <button class="btn primary big" type="submit">Los geht's</button>
       </form>${suggestions()}</main>`;
@@ -345,7 +348,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
       if (startKm == null) return toast('Bitte km-Stand eintragen');
       const withGps = document.getElementById('gps').checked;
       store.set('gpsDefault', withGps);
-      store.set('running', { type, startKm, from: document.getElementById('from').value.trim(), date: today(), startTime: nowTime(), gps: withGps, gpsKm: 0 });
+      store.set('running', { type, startKm, from: document.getElementById('from').value.trim(), date: today(), startTime: nowTime(), gps: withGps, gpsKm: 0, to: plan.to, partner: plan.partner, purpose: plan.purpose });
       if (withGps) await startGps();
       location.hash = '#/';
     };
@@ -359,7 +362,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     let d;
     if (mode === 'correct' && orig) d = { ...orig.data };
     else if (mode === 'end' && run) {
-      d = { type: run.type, date: run.date, startTime: run.startTime, endTime: nowTime(), startKm: run.startKm, endKm: run.gps && run.gpsKm ? run.startKm + Math.round(run.gpsKm) : '', from: run.from, to: '', purpose: '', partner: '', route: '', gapNote: '', source: run.gps ? 'gps' : 'manual', gpsKm: run.gps ? Math.round(run.gpsKm * 10) / 10 : null };
+      d = { type: run.type, date: run.date, startTime: run.startTime, endTime: nowTime(), startKm: run.startKm, endKm: run.gps && run.gpsKm ? run.startKm + Math.round(run.gpsKm) : '', from: run.from, to: run.to || '', purpose: run.purpose || '', partner: run.partner || '', route: '', gapNote: '', source: run.gps ? 'gps' : 'manual', gpsKm: run.gps ? Math.round(run.gpsKm * 10) / 10 : null };
     } else {
       const last = lastTrip();
       d = { type: 'business', date: today(), startTime: '', endTime: '', startKm: lastEndKm() ?? '', endKm: '', from: (last && last.data.to) || v.homeAddress || '', to: '', purpose: '', partner: '', route: '', gapNote: '', source: 'manual' };
@@ -550,7 +553,7 @@ dialog.sheet form { display: flex; flex-direction: column; gap: 12px; }
     if (!state.user) return viewLogin();
     const h = location.hash || '#/';
     let m;
-    if (h === '#/start') return store.get('running') ? (location.hash = '#/') : viewStart();
+    if (h === '#/start' || h.startsWith('#/start?')) return store.get('running') ? (location.hash = '#/') : viewStart(new URLSearchParams(h.split('?')[1] || ''));
     if (h === '#/end') return store.get('running') ? viewForm('end') : (location.hash = '#/');
     if (h === '#/new') return viewForm('new');
     if ((m = h.match(/^#\/correct\/([a-f0-9]+)$/))) return viewForm('correct', m[1]);

@@ -1051,6 +1051,7 @@
       <header class="bar"><span class="kicker">Baubarkeits-Check</span><h1>Hauptmenü</h1></header>
       <main>
         ${serverConfig.storageOk === false ? `<div class="hint warn" role="alert">${icon('warn')}<span><strong>Server-Speicher nicht bereit:</strong> ${esc(serverConfig.storageError || '')}</span></div>` : ''}
+        <a class="card" id="termineCard" href="termine/" style="text-decoration:none;color:inherit;gap:6px">${termineSummary(termineLocal())}</a>
         <section class="card"><div class="row"><h2>Offene Kunden</h2><span class="small-muted">${open.length}</span></div>
           ${open.length ? `<div class="customers">${open.map((r) => r.html).join('')}</div>` : '<p class="sub">Keine offenen Kunden.</p>'}
           <p class="legend"><span class="lg green"></span>vollständig <span class="lg yellow"></span>etwas fehlt <span class="lg red"></span>ungenügend</p>
@@ -1067,10 +1068,51 @@
           <a class="btn" href="checkliste/">Checkliste Beratungstermin</a>
           <a class="btn" href="baustelle/">Baustellen-Fotos</a></section>
         <section class="card" style="gap:8px"><h2>Für mich</h2>
+          <a class="btn" href="termine/">Termine &amp; Anrufe</a>
           <a class="btn" href="fahrtenbuch/">Fahrtenbuch</a></section>
         ${auth.user ? `<p class="sub">Angemeldet als ${esc(auth.user)} · <button class="btn small" data-action="logout">Abmelden</button></p>` : ''}
       </main>
       <footer class="actions"><button class="btn primary big" data-action="new">Neuer Check</button></footer>`;
+    if (navigator.onLine) {
+      fetch('termine/api.php?p=state', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((s) => {
+          const el = document.getElementById('termineCard');
+          if (!s || !el) return;
+          const list = termineLocal();
+          const pending = new Set(termineQueue());
+          for (const a of s.appointments) if (!pending.has(a.id)) list[a.id] = a;
+          el.innerHTML = termineSummary(list);
+        })
+        .catch(() => {});
+    }
+  }
+
+  // ---------------------------------------------------------------- Termine & Anrufe (summary for the main menu)
+  // Same rules as termine/index.html: confirmation call the day before (Sunday → Saturday).
+  function termineLocal() {
+    try { return JSON.parse(localStorage.getItem('tm-appts') || '{}') || {}; } catch (_) { return {}; }
+  }
+  function termineQueue() {
+    try { return (JSON.parse(localStorage.getItem('tm-queue') || '[]') || []).map((q) => q.id); } catch (_) { return []; }
+  }
+  function termineSummary(map) {
+    const p = (n) => String(n).padStart(2, '0');
+    const iso = (d) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const add = (s, n) => { const [y, m, d] = s.split('-').map(Number); return iso(new Date(y, m - 1, d + n)); };
+    const t = iso(new Date());
+    const now = `${p(new Date().getHours())}:${p(new Date().getMinutes())}`;
+    const callDay = (a) => { let d = add(a.date, -1); if (new Date(d + 'T12:00').getDay() === 0) d = add(d, -1); return d; };
+    const list = Object.values(map);
+    const due = list.filter((a) => (a.status === 'offen' || a.status === 'nicht') && a.date >= t && t >= callDay(a)).length;
+    const over = (a) => a.date < t || (a.date === t && a.time && now >= a.time);
+    const nach = list.filter((a) => (over(a) && !a.result && a.status !== 'abgesagt' && a.status !== 'verschoben') || (a.tasks || []).some((x) => !x.done && (!x.due || x.due <= t))).length;
+    const next = list.filter((a) => a.date >= t && a.status !== 'abgesagt' && a.status !== 'verschoben').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+    const lines = [];
+    if (due) lines.push(`<div class="hint warn"><span><strong>${due} Bestätigungsanruf${due > 1 ? 'e' : ''} fällig</strong> – vor der Fahrt erledigen</span></div>`);
+    if (nach) lines.push(`<div class="hint info"><span>${nach} Termin${nach > 1 ? 'e' : ''} mit offener Nacharbeit</span></div>`);
+    if (!due && !nach) lines.push(`<p class="sub">${next ? `Nächster Termin: ${esc(next.name)}, ${next.date === t ? 'heute' : next.date.split('-').reverse().slice(0, 2).join('.') + '.'}${next.time ? ' ' + esc(next.time) : ''}` : 'Alles erledigt. Neue Termine hier eintragen.'}</p>`);
+    return `<div class="row"><h2>Termine &amp; Anrufe</h2><span class="small-muted">Öffnen ›</span></div>${lines.join('')}`;
   }
 
   function viewCustomer() {
@@ -1668,6 +1710,21 @@ ${sig || (c.customer.advisor || '')}`.trim();
   async function render() {
     if (auth.checked && !auth.user && !auth.skipped && navigator.onLine) return viewLogin();
     const hash = location.hash || '#/';
+    if (hash.startsWith('#/new?')) {
+      // opened from "Termine & Anrufe": new check with the customer's data filled in
+      if (render.creating === hash) return;
+      render.creating = hash;
+      const q = new URLSearchParams(hash.slice(6));
+      const c = newCheck();
+      c.customer.name = (q.get('name') || '').slice(0, 120);
+      c.customer.address = (q.get('address') || '').slice(0, 200);
+      c.customer.phone = (q.get('phone') || '').slice(0, 40);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) c.customer.date = q.get('date');
+      await DB.putCheck(c);
+      await queueOp(c.id, { type: 'merge', doc: docOf(c) });
+      location.replace(`#/check/${c.id}/kunde`);
+      return;
+    }
     const m = hash.match(/^#\/check\/([a-f0-9]+)\/(kunde|step\/(\d)|abschluss)$/);
     if (!m) return viewHome();
     const c = await loadCheck(m[1]);

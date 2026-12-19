@@ -4,7 +4,7 @@
  * so the new version is used from the next load on. API calls, share pages and customer
  * upload links always go to the network.
  */
-const CACHE = 'bbc-shell-v14';
+const CACHE = 'bbc-shell-v15';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'db.js', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
